@@ -1,0 +1,75 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "C:\\Users\\ASUS\\source\\repos\\BlogProje\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{628040E9-5ACC-4976-BF76-01D6BB8E5F77}|Blog.Infrastructure\\Blog.Infrastructure.csproj|c:\\users\\asus\\source\\repos\\blogproje\\blog.infrastructure\\persistance\\configurations\\postconfiguration.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{628040E9-5ACC-4976-BF76-01D6BB8E5F77}|Blog.Infrastructure\\Blog.Infrastructure.csproj|solutionrelative:blog.infrastructure\\persistance\\configurations\\postconfiguration.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{628040E9-5ACC-4976-BF76-01D6BB8E5F77}|Blog.Infrastructure\\Blog.Infrastructure.csproj|c:\\users\\asus\\source\\repos\\blogproje\\blog.infrastructure\\persistance\\context\\blogdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{628040E9-5ACC-4976-BF76-01D6BB8E5F77}|Blog.Infrastructure\\Blog.Infrastructure.csproj|solutionrelative:blog.infrastructure\\persistance\\context\\blogdbcontext.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{628040E9-5ACC-4976-BF76-01D6BB8E5F77}|Blog.Infrastructure\\Blog.Infrastructure.csproj|c:\\users\\asus\\source\\repos\\blogproje\\blog.infrastructure\\blog.infrastructure.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|",
+      "RelativeMoniker": "D:0:0:{628040E9-5ACC-4976-BF76-01D6BB8E5F77}|Blog.Infrastructure\\Blog.Infrastructure.csproj|solutionrelative:blog.infrastructure\\blog.infrastructure.csproj||{FA3CD31E-987B-443A-9B81-186104E8DAC1}|"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 0,
+          "Children": [
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "PostConfiguration.cs",
+              "DocumentMoniker": "C:\\Users\\ASUS\\source\\repos\\BlogProje\\Blog.Infrastructure\\Persistance\\Configurations\\PostConfiguration.cs",
+              "RelativeDocumentMoniker": "Blog.Infrastructure\\Persistance\\Configurations\\PostConfiguration.cs",
+              "ToolTip": "C:\\Users\\ASUS\\source\\repos\\BlogProje\\Blog.Infrastructure\\Persistance\\Configurations\\PostConfiguration.cs",
+              "RelativeToolTip": "Blog.Infrastructure\\Persistance\\Configurations\\PostConfiguration.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAoAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-22T10:34:08.92Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "BlogDbContext.cs",
+              "DocumentMoniker": "C:\\Users\\ASUS\\source\\repos\\BlogProje\\Blog.Infrastructure\\Persistance\\Context\\BlogDbContext.cs",
+              "RelativeDocumentMoniker": "Blog.Infrastructure\\Persistance\\Context\\BlogDbContext.cs",
+              "ToolTip": "C:\\Users\\ASUS\\source\\repos\\BlogProje\\Blog.Infrastructure\\Persistance\\Context\\BlogDbContext.cs*",
+              "RelativeToolTip": "Blog.Infrastructure\\Persistance\\Context\\BlogDbContext.cs*",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABMAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-07-22T08:41:23.688Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Blog.Infrastructure",
+              "DocumentMoniker": "C:\\Users\\ASUS\\source\\repos\\BlogProje\\Blog.Infrastructure\\Blog.Infrastructure.csproj",
+              "RelativeDocumentMoniker": "Blog.Infrastructure\\Blog.Infrastructure.csproj",
+              "ToolTip": "C:\\Users\\ASUS\\source\\repos\\BlogProje\\Blog.Infrastructure\\Blog.Infrastructure.csproj*",
+              "RelativeToolTip": "Blog.Infrastructure\\Blog.Infrastructure.csproj*",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000758|",
+              "WhenOpened": "2026-07-22T08:39:13.473Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:0:0:{004be353-6879-467c-9d1e-9ac23cdf6d49}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
