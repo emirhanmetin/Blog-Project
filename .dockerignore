@@ -1,0 +1,41 @@
+# Build ciktilari — bunlar container icinde yeniden uretilir.
+# Host'ta derlenmis binary'lerin image'a sizmasi hem yavaslatir hem de
+# Windows/Linux uyumsuzlugu yuzunden sessiz hatalara yol acar.
+**/bin/
+**/obj/
+
+# IDE / arac cache'leri
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Kaynak kontrolu
+.git/
+.gitattributes
+
+# Sirlar — asla image'a girmemeli
+.env
+**/appsettings.*.local.json
+
+# Bu depoda solution'a dahil olmayan olu proje
+BlogProje/
+
+# Derlemeye katkisi olmayan icerik
+docs/
+postman/
+README.md
+LICENSE
+*.md
+
+# Docker'in kendi dosyalari
+Dockerfile*
+docker-compose*.yml
+.dockerignore
+
+# Test projeleri image'a girmez; CI'da ayrica kosuluyorlar
+Blog.UnitTests/
+Blog.IntegrationTests/

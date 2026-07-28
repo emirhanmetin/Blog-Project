@@ -6,13 +6,13 @@ public class Post : BaseEntity
     public string Title { get; private set; }
     public string Content { get; private set; }
     public string Slug { get; private set; }
-    public int AuthorId { get; private set; }
+    public string AuthorId { get; private set; }
     public int CategoryId { get; private set; }
     public Category Category { get; private set; } = null!;
     private readonly List<Comment> _comments = new();
     public IReadOnlyCollection<Comment> Comments => _comments.AsReadOnly();
     private Post() { }
-    public Post(string title, string content, string slug, int authorId, int categoryId)
+    public Post(string title, string content, string slug, string authorId, int categoryId)
     {
         SetTitle(title);
         SetContent(content);

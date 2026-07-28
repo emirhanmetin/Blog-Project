@@ -1,0 +1,64 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: blogproje-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?MSSQL_SA_PASSWORD tanimli degil - .env dosyasini olusturun}
+      MSSQL_PID: Developer
+    ports:
+      # Host'tan SSMS / Azure Data Studio ile baglanabilmek icin acik.
+      # Yerelde zaten bir SQL Server 1433'te dinliyorsa bu satiri "1434:1433" yapin.
+      - "1433:1433"
+    volumes:
+      - mssql-data:/var/opt/mssql
+    healthcheck:
+      # api servisi bu kontrol gecene kadar baslamaz. sqlcmd 2022 imajinda
+      # mssql-tools18 altinda; -C bayragi self-signed sertifikaya guvenir.
+      test:
+        [
+          "CMD-SHELL",
+          "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1' || exit 1",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      # SQL Server ilk acilista yavas; bu sure dolana kadar basarisiz denemeler
+      # "unhealthy" sayilmaz.
+      start_period: 40s
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: blogproje-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    ports:
+      # Host 5272 -> container 8080. Bu esleme sayesinde mevcut Postman
+      # koleksiyonu ve postman/test.json icindeki baseUrl degismeden calisir.
+      - "5272:8080"
+    environment:
+      # Development bilincli bir tercih: Program.cs bu ortam disinda
+      # UseHttpsRedirection cagiriyor ve HTTPS portu publish edilmedigi icin
+      # tum istekler ulasilamayan bir adrese yonlendirilirdi. Ayrica
+      # UseExceptionHandler("/Error") isaret ettigi endpoint mevcut degil.
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_HTTP_PORTS: "8080"
+
+      # ASP.NET Core'da ":" ayraci ortam degiskeninde "__" olarak yazilir.
+      # TrustServerCertificate zorunlu: SQL Server container'i self-signed
+      # sertifika kullaniyor, Microsoft.Data.SqlClient ise varsayilan olarak
+      # sifreli baglanti bekliyor.
+      ConnectionStrings__DefaultConnection: >-
+        Server=sqlserver,1433;Database=BlogDb;User Id=sa;Password=${MSSQL_SA_PASSWORD};TrustServerCertificate=True;MultipleActiveResultSets=true
+      JwtSettings__SecretKey: ${JWT_SECRET_KEY:?JWT_SECRET_KEY tanimli degil - .env dosyasini olusturun}
+      JwtSettings__Issuer: BlogProje
+      JwtSettings__Audience: BlogProjeUsers
+      JwtSettings__ExpirationMinutes: "60"
+    restart: unless-stopped
+
+volumes:
+  mssql-data:

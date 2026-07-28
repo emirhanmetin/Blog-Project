@@ -1,0 +1,157 @@
+[
+  {
+    "baseUrl": "http://localhost:5272",
+
+    "adminEmail": "admin@blog.com",
+    "adminPassword": "Admin123*",
+
+    "registerFirstName": "Emirhan",
+    "registerLastName": "Metin",
+    "registerEmail": "test.kullanici+it1@blogproje.dev",
+    "registerUserName": "test.kullanici+it1@blogproje.dev",
+    "registerPassword": "Deneme123*",
+    "registerConfirmPassword": "Deneme123*",
+
+    "categoryName": "Yazilim Mimarisi",
+    "categoryDescription": "Clean Architecture, DDD ve katmanli mimari uzerine yazilar.",
+    "categoryNameUpdated": "Yazilim Mimarisi ve Tasarim",
+    "categoryDescriptionUpdated": "Clean Architecture, DDD, SOLID ve tasarim desenleri.",
+
+    "postTitle": "Clean Architecture'a Giris",
+    "postContent": "Clean Architecture, bagimlilik yonunu ice dogru ceviren bir katmanlama yaklasimidir. Domain katmani hicbir dis teknolojiye bagimli olmamalidir.",
+    "postSlug": "clean-architecture-a-giris",
+    "postTitleUpdated": "Clean Architecture'a Giris (Guncellendi)",
+    "postContentUpdated": "Guncellenmis icerik: bagimlilik kurali, katman sinirlari ve mimari testler.",
+    "postSlugUpdated": "clean-architecture-a-giris-v2",
+
+    "commentContent": "Cok acik anlatilmis, ozellikle bagimlilik yonu kismi faydali oldu.",
+    "commentContentUpdated": "Guncellenmis yorum: mimari test ornegi de eklenebilirdi.",
+
+    "latestCount": 5,
+    "pageSize": 10
+  },
+  {
+    "baseUrl": "http://localhost:5272",
+
+    "adminEmail": "admin@blog.com",
+    "adminPassword": "Admin123*",
+
+    "registerFirstName": "Ayse",
+    "registerLastName": "Yilmaz",
+    "registerEmail": "test.kullanici+it2@blogproje.dev",
+    "registerUserName": "test.kullanici+it2@blogproje.dev",
+    "registerPassword": "Deneme123*",
+    "registerConfirmPassword": "Deneme123*",
+
+    "categoryName": "Tasarim Desenleri",
+    "categoryDescription": "Strategy, Factory, Decorator ve diger GoF desenleri.",
+    "categoryNameUpdated": "Tasarim Desenleri (GoF)",
+    "categoryDescriptionUpdated": "Yaratimsal, yapisal ve davranissal desenler.",
+
+    "postTitle": "Strategy Pattern Ne Zaman Kullanilir",
+    "postContent": "Strategy, davranisi calisma zamaninda degistirmek isteyen kodlarda if-else zincirlerini ortadan kaldirir.",
+    "postSlug": "strategy-pattern-ne-zaman-kullanilir",
+    "postTitleUpdated": "Strategy Pattern Ne Zaman Kullanilir (Guncellendi)",
+    "postContentUpdated": "Guncellenmis icerik: Strategy ile Factory birlikte kullanimi.",
+    "postSlugUpdated": "strategy-pattern-ne-zaman-kullanilir-v2",
+
+    "commentContent": "Ornek kod parcasi cok yardimci oldu, tesekkurler.",
+    "commentContentUpdated": "Guncellenmis yorum: DI ile strategy cozumleme kismi da eklenmis.",
+
+    "latestCount": 3,
+    "pageSize": 10
+  },
+  {
+    "baseUrl": "http://localhost:5272",
+
+    "adminEmail": "admin@blog.com",
+    "adminPassword": "Admin123*",
+
+    "registerFirstName": "Mehmet",
+    "registerLastName": "Demir",
+    "registerEmail": "test.kullanici+it3@blogproje.dev",
+    "registerUserName": "test.kullanici+it3@blogproje.dev",
+    "registerPassword": "Deneme123*",
+    "registerConfirmPassword": "Deneme123*",
+
+    "categoryName": "Entity Framework Core",
+    "categoryDescription": "EF Core sorgu optimizasyonu, migration ve interceptor konulari.",
+    "categoryNameUpdated": "EF Core ve Veri Erisimi",
+    "categoryDescriptionUpdated": "Sorgu optimizasyonu, change tracking, interceptor ve soft delete.",
+
+    "postTitle": "EF Core'da N+1 Sorgu Problemi",
+    "postContent": "Iliskili verileri donguyle cekmek her kayit icin ayri sorgu uretir. Include veya projection ile tek sorguya indirilir.",
+    "postSlug": "ef-core-da-n-arti-1-sorgu-problemi",
+    "postTitleUpdated": "EF Core'da N+1 Sorgu Problemi (Guncellendi)",
+    "postContentUpdated": "Guncellenmis icerik: AsNoTracking ve IQueryable projection karsilastirmasi.",
+    "postSlugUpdated": "ef-core-da-n-arti-1-sorgu-problemi-v2",
+
+    "commentContent": "AsNoTracking farkini olcumlerle gorseydik daha iyi olurdu.",
+    "commentContentUpdated": "Guncellenmis yorum: olcum sonuclari eklenmis, tesekkurler.",
+
+    "latestCount": 5,
+    "pageSize": 20
+  },
+  {
+    "baseUrl": "http://localhost:5272",
+
+    "adminEmail": "admin@blog.com",
+    "adminPassword": "Admin123*",
+
+    "registerFirstName": "Zeynep",
+    "registerLastName": "Kaya",
+    "registerEmail": "test.kullanici+it4@blogproje.dev",
+    "registerUserName": "test.kullanici+it4@blogproje.dev",
+    "registerPassword": "Deneme123*",
+    "registerConfirmPassword": "Deneme123*",
+
+    "categoryName": "Test ve Kalite",
+    "categoryDescription": "Unit test, integration test ve mimari test yaklasimlari.",
+    "categoryNameUpdated": "Test, Kalite ve CI",
+    "categoryDescriptionUpdated": "Test piramidi, Testcontainers ve CI pipeline kurulumu.",
+
+    "postTitle": "Testcontainers ile Integration Test",
+    "postContent": "InMemory provider iliskisel kisitlari uygulamaz. Gercek veritabani ile test etmek icin Testcontainers kullanilir.",
+    "postSlug": "testcontainers-ile-integration-test",
+    "postTitleUpdated": "Testcontainers ile Integration Test (Guncellendi)",
+    "postContentUpdated": "Guncellenmis icerik: WebApplicationFactory ile birlikte kullanim ornegi.",
+    "postSlugUpdated": "testcontainers-ile-integration-test-v2",
+
+    "commentContent": "InMemory provider uyarisi cok yerinde, basimiza gelmisti.",
+    "commentContentUpdated": "Guncellenmis yorum: unique index davranisi da farkli cikiyor.",
+
+    "latestCount": 10,
+    "pageSize": 10
+  },
+  {
+    "baseUrl": "http://localhost:5272",
+
+    "adminEmail": "admin@blog.com",
+    "adminPassword": "Admin123*",
+
+    "registerFirstName": "Burak",
+    "registerLastName": "Sahin",
+    "registerEmail": "test.kullanici+it5@blogproje.dev",
+    "registerUserName": "test.kullanici+it5@blogproje.dev",
+    "registerPassword": "Deneme123*",
+    "registerConfirmPassword": "Deneme123*",
+
+    "categoryName": "Guvenlik",
+    "categoryDescription": "JWT, Identity, rate limiting ve yetkilendirme konulari.",
+    "categoryNameUpdated": "Guvenlik ve Kimlik Dogrulama",
+    "categoryDescriptionUpdated": "JWT, refresh token, rate limiting ve rol bazli yetkilendirme.",
+
+    "postTitle": "JWT Token Uretimini Katmanlara Ayirmak",
+    "postContent": "Token uretimi bir Infrastructure sorumlulugudur. Controller icinde kalirsa hem test edilemez hem de katman sinirini deler.",
+    "postSlug": "jwt-token-uretimini-katmanlara-ayirmak",
+    "postTitleUpdated": "JWT Token Uretimini Katmanlara Ayirmak (Guncellendi)",
+    "postContentUpdated": "Guncellenmis icerik: IJwtTokenGenerator ve TimeProvider ile deterministik test.",
+    "postSlugUpdated": "jwt-token-uretimini-katmanlara-ayirmak-v2",
+
+    "commentContent": "TimeProvider ile expiry testi fikri cok isime yaradi.",
+    "commentContentUpdated": "Guncellenmis yorum: FakeTimeProvider ornegini de denedim, calisiyor.",
+
+    "latestCount": 5,
+    "pageSize": 10
+  }
+]
