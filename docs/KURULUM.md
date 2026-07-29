@@ -32,11 +32,11 @@ Bu hatayı görürsen Docker Desktop'ı başlat ve simgesi yeşile dönene kadar
 ### Adım 2: Depoyu klonla
 
 ```bash
-git clone https://github.com/emirhanmtn75-cyber/Blog_Project.git
+git clone https://github.com/emirhanmetin538-ctrl/Blog-Project.git
 ```
 
 ```bash
-cd Blog_Project
+cd Blog-Project
 ```
 
 ### Adım 3: Ortam değişkenlerini oluştur
@@ -312,10 +312,10 @@ Karşı tarafa yalnızca depo adresini vermen yeterlidir. Onların .NET veya SQL
 
 Gönderebileceğin hazır metin:
 
-> Blog API projem: https://github.com/emirhanmtn75-cyber/Blog_Project
+> Blog API projem: https://github.com/emirhanmetin538-ctrl/Blog-Project
 >
 > Çalıştırmak için sadece Docker Desktop yeterli:
-> `git clone` → `cd Blog_Project` → `cp .env.example .env` → `docker compose up`
+> `git clone` → `cd Blog-Project` → `cp .env.example .env` → `docker compose up`
 >
 > Sonra http://localhost:5272/swagger adresini aç.
 > Giriş bilgileri: admin@blog.com / Admin123*

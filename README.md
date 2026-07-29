@@ -1,6 +1,6 @@
 # BlogProje
 
-[![CI](https://github.com/emirhanmtn75-cyber/Blog_Project/actions/workflows/ci.yml/badge.svg)](https://github.com/emirhanmtn75-cyber/Blog_Project/actions/workflows/ci.yml)
+[![CI](https://github.com/emirhanmetin538-ctrl/Blog-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/emirhanmetin538-ctrl/Blog-Project/actions/workflows/ci.yml)
 
 RESTful Blog API built with ASP.NET Core, using JWT authentication, Entity Framework
 Core, and SQL Server. Fully containerized with Docker Compose for one-command setup.
