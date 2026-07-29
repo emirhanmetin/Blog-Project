@@ -2,6 +2,9 @@
 
 [![CI](https://github.com/emirhanmtn75-cyber/Blog_Project/actions/workflows/ci.yml/badge.svg)](https://github.com/emirhanmtn75-cyber/Blog_Project/actions/workflows/ci.yml)
 
+RESTful Blog API built with ASP.NET Core, using JWT authentication, Entity Framework
+Core, and SQL Server. Fully containerized with Docker Compose for one-command setup.
+
 .NET 10 üzerinde katmanlı mimari ile geliştirilen blog REST API'si.
 JWT kimlik doğrulama, rol bazlı yetkilendirme, EF Core ve soft delete içerir.
 
@@ -74,3 +77,5 @@ alanında kullanılmak üzere 5 iterasyonluk veri içerir.
 
 Projenin SOLID, tasarım desenleri ve Clean Architecture açısından ayrıntılı
 değerlendirmesi ve yol haritası: [`docs/ARCHITECTURE_REVIEW.md`](docs/ARCHITECTURE_REVIEW.md)
+
+Kurulum ve çalıştırma adımlarının ayrıntılı anlatımı: [`docs/KURULUM.md`](docs/KURULUM.md)
