@@ -1,216 +1,129 @@
-﻿using Blog.Application.DTOs;
-using Blog.Application.Services;
+using Blog.Application.Abstractions.Services;
+using Blog.Application.DTOs;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using System.Security.Claims;
 
-namespace Blog.WebUI.Controllers
+namespace Blog.WebUI.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+[Produces("application/json")]
+public class PostController : ControllerBase
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class PostController : ControllerBase
+    private readonly IPostService _postService;
+
+    public PostController(IPostService postService)
     {
-        private readonly IPostService _postService;
-        private readonly ILogger<PostController> _logger;
+        _postService = postService;
+    }
 
-        public PostController(IPostService postService, ILogger<PostController> logger)
-        {
-            _postService = postService;
-            _logger = logger;
-        }
+    /// <summary>Sayfalanmis yazi listesi. Kategoriye ve arama metnine gore filtrelenebilir.</summary>
+    [HttpGet]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<ActionResult<PagedResult<PostDTO>>> GetPaged(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 9,
+        [FromQuery] int? categoryId = null,
+        [FromQuery] string? search = null,
+        CancellationToken cancellationToken = default)
+    {
+        var request = new PageRequest { Page = page, PageSize = pageSize };
+        return Ok(await _postService.GetPagedAsync(request, categoryId, search, cancellationToken));
+    }
 
-        [HttpGet]
-        public async Task<ActionResult<IEnumerable<PostDTO>>> GetAll(CancellationToken cancellationToken)
-        {
-            try
-            {
-                var posts = await _postService.GetAllAsync(cancellationToken);
-                var postDtos = posts.Select(p => MapToDto(p)).ToList();
-                return Ok(postDtos);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting all posts");
-                return StatusCode(500, new { message = "An error occurred while fetching posts" });
-            }
-        }
+    [HttpGet("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PostDTO>> GetById(int id, CancellationToken cancellationToken)
+    {
+        var post = await _postService.GetByIdAsync(id, cancellationToken);
+        return post is null ? NotFound() : Ok(post);
+    }
 
-        [HttpGet("{id}")]
-        public async Task<ActionResult<PostDTO>> GetById(int id, CancellationToken cancellationToken)
-        {
-            try
-            {
-                var post = await _postService.GetByIdAsync(id, cancellationToken);
-                if (post is null)
-                    return NotFound(new { message = "Post not found" });
+    /// <summary>Yazi detayi. Bu uc goruntulenme sayacini artirir.</summary>
+    [HttpGet("slug/{slug}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PostDTO>> GetBySlug(string slug, CancellationToken cancellationToken)
+    {
+        var post = await _postService.GetBySlugAsync(slug, cancellationToken);
+        return post is null ? NotFound() : Ok(post);
+    }
 
-                return Ok(MapToDto(post));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting post by id");
-                return StatusCode(500, new { message = "An error occurred while fetching the post" });
-            }
-        }
+    [HttpGet("featured")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PostDTO>> GetFeatured(CancellationToken cancellationToken)
+    {
+        var post = await _postService.GetFeaturedPostAsync(cancellationToken);
+        return post is null ? NotFound() : Ok(post);
+    }
 
-        [HttpGet("slug/{slug}")]
-        public async Task<ActionResult<PostDTO>> GetBySlug(string slug, CancellationToken cancellationToken)
-        {
-            try
-            {
-                var post = await _postService.GetBySlugAsync(slug, cancellationToken);
-                if (post is null)
-                    return NotFound(new { message = "Post not found" });
+    [HttpGet("latest/{count:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<PostDTO>>> GetLatest(int count, CancellationToken cancellationToken)
+    {
+        return Ok(await _postService.GetLatestPostsAsync(count, cancellationToken));
+    }
 
-                return Ok(MapToDto(post));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting post by slug");
-                return StatusCode(500, new { message = "An error occurred while fetching the post" });
-            }
-        }
+    [HttpGet("popular/{count:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<PostDTO>>> GetPopular(int count, CancellationToken cancellationToken)
+    {
+        return Ok(await _postService.GetPopularPostsAsync(count, cancellationToken));
+    }
 
-        [HttpGet("latest/{count}")]
-        public async Task<ActionResult<IEnumerable<PostDTO>>> GetLatest(int count, CancellationToken cancellationToken)
-        {
-            try
-            {
-                var posts = await _postService.GetLatestPostsAsync(count, cancellationToken);
-                var postDtos = posts.Select(p => MapToDto(p)).ToList();
-                return Ok(postDtos);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting latest posts");
-                return StatusCode(500, new { message = "An error occurred while fetching latest posts" });
-            }
-        }
+    [HttpGet("category/{categoryId:int}")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    public async Task<ActionResult<IReadOnlyList<PostDTO>>> GetByCategory(int categoryId, CancellationToken cancellationToken)
+    {
+        return Ok(await _postService.GetPostsByCategoryAsync(categoryId, cancellationToken));
+    }
 
-        [HttpGet("category/{categoryId}")]
-        public async Task<ActionResult<IEnumerable<PostDTO>>> GetByCategory(int categoryId, CancellationToken cancellationToken)
-        {
-            try
-            {
-                var posts = await _postService.GetPostsByCategoryAsync(categoryId, cancellationToken);
-                var postDtos = posts.Select(p => MapToDto(p)).ToList();
-                return Ok(postDtos);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error getting posts by category");
-                return StatusCode(500, new { message = "An error occurred while fetching posts" });
-            }
-        }
+    [Authorize]
+    [HttpPost]
+    [ProducesResponseType(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult> Create(
+        [FromBody] CreatePostDTO request,
+        CancellationToken cancellationToken)
+    {
+        // Yazar kimligi burada okunmuyor: PostService onu ICurrentUser'dan
+        // alir, boylece istek govdesiyle baska bir yazar adina yazi
+        // olusturmak mumkun degildir.
+        var postId = await _postService.CreateAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(GetById), new { id = postId }, new { id = postId });
+    }
 
-        [Authorize]
-        [HttpPost]
-        public async Task<ActionResult<int>> Create(
-            [FromBody] CreatePostDTO dto,
-            CancellationToken cancellationToken)
-        {
-            try
-            {
-                var authorId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-                if (string.IsNullOrEmpty(authorId))
-                    return Unauthorized(new { message = "User not authenticated" });
+    /// <summary>Yalnizca yazinin sahibi veya Admin guncelleyebilir; aksi halde 403.</summary>
+    [Authorize]
+    [HttpPut("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Update(
+        int id,
+        [FromBody] UpdatePostDTO request,
+        CancellationToken cancellationToken)
+    {
+        await _postService.UpdateAsync(id, request, cancellationToken);
+        return NoContent();
+    }
 
-                var postId = await _postService.CreateAsync(
-                    dto.Title,
-                    dto.Content,
-                    dto.Slug,
-                    authorId,
-                    dto.CategoryId,
-                    cancellationToken);
-
-                return CreatedAtAction(nameof(GetById), new { id = postId }, new { id = postId });
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error creating post");
-                return StatusCode(500, new { message = "An error occurred while creating the post" });
-            }
-        }
-
-        [Authorize]
-        [HttpPut("{id}")]
-        public async Task<IActionResult> Update(
-            int id,
-            [FromBody] UpdatePostDTO dto,
-            CancellationToken cancellationToken)
-        {
-            try
-            {
-                var result = await _postService.UpdateAsync(
-                    id,
-                    dto.Title,
-                    dto.Content,
-                    dto.Slug,
-                    dto.CategoryId,
-                    cancellationToken);
-
-                if (!result)
-                    return NotFound(new { message = "Post not found" });
-
-                return NoContent();
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest(new { message = ex.Message });
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error updating post");
-                return StatusCode(500, new { message = "An error occurred while updating the post" });
-            }
-        }
-
-        [Authorize]
-        [HttpDelete("{id}")]
-        public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
-        {
-            try
-            {
-                var result = await _postService.DeleteAsync(id, cancellationToken);
-                if (!result)
-                    return NotFound(new { message = "Post not found" });
-
-                return NoContent();
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Error deleting post");
-                return StatusCode(500, new { message = "An error occurred while deleting the post" });
-            }
-        }
-
-        private PostDTO MapToDto(Blog.Domain.Entities.Post post)
-        {
-            return new PostDTO
-            {
-                Id = post.Id,
-                Title = post.Title,
-                Content = post.Content,
-                Slug = post.Slug,
-                AuthorId = post.AuthorId,
-                CategoryId = post.CategoryId,
-                CategoryName = post.Category?.Name ?? "Unknown",
-                CreatedAt = post.CreatedAt,
-                UpdatedAt = post.UpdatedAt,
-                CommentCount = post.Comments.Count
-            };
-        }
+    /// <summary>Yalnizca yazinin sahibi veya Admin silebilir; aksi halde 403.</summary>
+    [Authorize]
+    [HttpDelete("{id:int}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
+    {
+        await _postService.DeleteAsync(id, cancellationToken);
+        return NoContent();
     }
 }

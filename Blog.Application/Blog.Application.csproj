@@ -10,8 +10,14 @@
     <ProjectReference Include="..\Blog.Domain\Blog.Domain.csproj" />
   </ItemGroup>
 
+  <!--
+    Application katmani yalnizca DI soyutlamalarini tanir; somut bir ORM'e
+    (Microsoft.EntityFrameworkCore) bagimli DEGILDIR. Persistence ihtiyaci
+    Abstractions/Persistence altindaki arayuzlerle ifade edilir ve
+    Infrastructure tarafindan karsilanir.
+  -->
   <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.10" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.0" />
   </ItemGroup>
 
 </Project>

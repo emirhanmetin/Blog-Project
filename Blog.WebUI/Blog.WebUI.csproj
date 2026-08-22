@@ -4,17 +4,21 @@
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-	<UserSecretsId>blogproje-webui-jwt-development</UserSecretsId>
-	  <NoWarn>$(NoWarn);NU1903</NoWarn>
+    <UserSecretsId>blogproje-webui-jwt-development</UserSecretsId>
   </PropertyGroup>
 
+  <!--
+    Blog.Infrastructure referansi yalnizca bilesim koku (Program.cs) icindir:
+    AddInfrastructure() cagrisi ve IDatabaseInitializer cozumlemesi. Controller'lar
+    Infrastructure tiplerini kullanmaz; kimlik islemleri IIdentityService,
+    veri islemleri ise Application servisleri uzerinden yurur.
+  -->
   <ItemGroup>
     <ProjectReference Include="..\Blog.Application\Blog.Application.csproj" />
     <ProjectReference Include="..\Blog.Infrastructure\Blog.Infrastructure.csproj" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="10.0.10" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.10">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>

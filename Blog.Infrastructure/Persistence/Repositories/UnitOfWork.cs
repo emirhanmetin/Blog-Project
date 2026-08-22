@@ -1,38 +1,36 @@
-﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Abstractions.Persistence;
 using Blog.Infrastructure.Persistence.Context;
 
-namespace Blog.Infrastructure.Persistence.Repositories
+namespace Blog.Infrastructure.Persistence.Repositories;
+
+/// <summary>
+/// Repository'ler DI'dan enjekte edilir; hepsi ayni scoped BlogDbContext
+/// ornegini paylasir. Onceki surumde UnitOfWork repository'leri "new" ile
+/// kendisi uretiyordu, bu yuzden bir servise enjekte edilen IPostRepository
+/// ile unitOfWork.PostRepository farkli nesnelerdi.
+/// </summary>
+public class UnitOfWork : IUnitOfWork
 {
-    public class UnitOfWork : IUnitOfWork
+    private readonly BlogDbContext _context;
+
+    public UnitOfWork(
+        BlogDbContext context,
+        IPostRepository postRepository,
+        ICommentRepository commentRepository,
+        ICategoryRepository categoryRepository)
     {
-        private readonly BlogDbContext _context;
-        private IPostRepository? _postRepository;
-        private ICommentRepository? _commentRepository;
-        private ICategoryRepository? _categoryRepository;
-
-        public UnitOfWork(BlogDbContext context)
-        {
-            _context = context;
-        }
-
-        public IPostRepository PostRepository =>
-            _postRepository ??= new PostRepository(_context);
-
-        public ICommentRepository CommentRepository =>
-            _commentRepository ??= new CommentRepository(_context);
-
-        public ICategoryRepository CategoryRepository =>
-            _categoryRepository ??= new CategoryRepository(_context);
-
-        public async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            return await _context.SaveChangesAsync(cancellationToken);
-        }
-
-        public async ValueTask DisposeAsync()
-        {
-            await _context.DisposeAsync();
-            GC.SuppressFinalize(this);
-        }
+        _context = context;
+        PostRepository = postRepository;
+        CommentRepository = commentRepository;
+        CategoryRepository = categoryRepository;
     }
+
+    public IPostRepository PostRepository { get; }
+    public ICommentRepository CommentRepository { get; }
+    public ICategoryRepository CategoryRepository { get; }
+
+    public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
+        _context.SaveChangesAsync(cancellationToken);
+
+    // DisposeAsync bilincli olarak yok: DbContext'in sahibi DI konteyneri.
 }

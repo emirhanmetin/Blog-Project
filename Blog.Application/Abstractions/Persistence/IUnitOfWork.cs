@@ -1,13 +1,21 @@
-﻿
+namespace Blog.Application.Abstractions.Persistence;
 
-namespace Blog.Application.Abstractions.Persistence
+/// <summary>
+/// Tek bir is islemi icindeki tum repository'leri ayni veri baglamiyla
+/// bir araya getirir ve degisiklikleri tek noktadan kalici kilar.
+/// </summary>
+/// <remarks>
+/// IAsyncDisposable bilincli olarak uygulanmiyor: altta yatan DbContext'in
+/// yasam dongusu DI konteynerine aittir (scoped). Sahibi olunmayan bir
+/// kaynagi dispose etmek, ayni scope'ta sonradan calisacak kodun elinden
+/// context'i almak demektir.
+/// </remarks>
+public interface IUnitOfWork
 {
-    public interface IUnitOfWork:IAsyncDisposable
-    {
-        IPostRepository PostRepository { get; }
-        ICommentRepository CommentRepository { get; }
-        ICategoryRepository CategoryRepository { get; }
-        Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);//This method turns a number of executed process
+    IPostRepository PostRepository { get; }
+    ICommentRepository CommentRepository { get; }
+    ICategoryRepository CategoryRepository { get; }
 
-    }
+    /// <summary>Etkilenen satir sayisini dondurur.</summary>
+    Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

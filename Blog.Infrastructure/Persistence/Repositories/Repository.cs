@@ -1,4 +1,4 @@
-﻿using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Abstractions.Persistence;
 using Blog.Domain.Common;
 using Blog.Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -17,18 +17,24 @@ public class Repository<T> : IRepository<T>
         DbSet = context.Set<T>();
     }
 
-    public async Task<T?> GetByIdAsync(
-        int id,
-        CancellationToken cancellationToken = default)
+    /// <summary>
+    /// Takip edilen (tracked) bir nesne dondurur; guncelleme ve silme
+    /// akislari degisiklik takibine ihtiyac duyar.
+    /// FindAsync yerine sorgu kullaniliyor, cunku FindAsync global query
+    /// filter'i (soft delete) uygulamaz ve silinmis kaydi geri dondurebilir.
+    /// </summary>
+    public virtual async Task<T?> GetByIdAsync(int id, CancellationToken cancellationToken = default)
     {
-        return await DbSet.FindAsync(
-            [id],
-            cancellationToken);
+        return await DbSet.FirstOrDefaultAsync(entity => entity.Id == id, cancellationToken);
     }
 
-    public async Task AddAsync(
-        T entity,
-        CancellationToken cancellationToken = default)
+    /// <summary>Salt okuma; degisiklik takibi kapali.</summary>
+    public virtual async Task<IReadOnlyList<T>> GetAllAsync(CancellationToken cancellationToken = default)
+    {
+        return await DbSet.AsNoTracking().ToListAsync(cancellationToken);
+    }
+
+    public async Task AddAsync(T entity, CancellationToken cancellationToken = default)
     {
         await DbSet.AddAsync(entity, cancellationToken);
     }
@@ -41,10 +47,5 @@ public class Repository<T> : IRepository<T>
     public void Delete(T entity)
     {
         DbSet.Remove(entity);
-    }
-
-    public async Task<IReadOnlyList<T>> GetAllAsync(CancellationToken cancellationToken = default)
-    {
-        return await DbSet.ToListAsync(cancellationToken);
     }
 }

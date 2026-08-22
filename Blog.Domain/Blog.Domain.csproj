@@ -6,11 +6,10 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
-  <ItemGroup>
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.10">
-      <PrivateAssets>all</PrivateAssets>
-      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-    </PackageReference>
-  </ItemGroup>
+  <!--
+    Domain katmani bilincli olarak sifir paket bagimliligina sahiptir.
+    Buraya bir ORM, framework veya DI paketi eklemek Clean Architecture'in
+    bagimlilik kuralini kirar; kural boylece derleyici tarafindan korunur.
+  -->
 
 </Project>

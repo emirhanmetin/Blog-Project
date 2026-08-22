@@ -1,4 +1,4 @@
-﻿using Blog.Domain.Entities;
+using Blog.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -14,13 +14,19 @@ public class CommentConfiguration : IEntityTypeConfiguration<Comment>
             .IsRequired()
             .HasMaxLength(1000);
 
+        builder.Property(x => x.AuthorId)
+            .IsRequired()
+            .HasMaxLength(450);
+
         builder.HasOne(x => x.Post)
             .WithMany(x => x.Comments)
             .HasForeignKey(x => x.PostId)
             .OnDelete(DeleteBehavior.Cascade);
 
+        builder.HasIndex(x => x.PostId);
+
         builder.Property(x => x.CreatedAt)
-       .HasDefaultValueSql("GETUTCDATE()"); // Databasede tarihin set olmasını sağlamak için garanti
+            .HasDefaultValueSql("GETUTCDATE()");
 
         builder.HasQueryFilter(x => !x.IsDeleted);
     }
