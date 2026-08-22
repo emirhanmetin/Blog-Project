@@ -87,3 +87,4 @@ $RECYCLE.BIN/
 *.pfx
 *.publishsettings
 node_modules/
+*.docx

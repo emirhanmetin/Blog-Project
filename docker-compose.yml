@@ -58,6 +58,17 @@ services:
       JwtSettings__Issuer: BlogProje
       JwtSettings__Audience: BlogProjeUsers
       JwtSettings__ExpirationMinutes: "60"
+
+      # Sohbet botu. Imajda "claude" komut satiri araci KURULU OLMADIGI
+      # icin varsayilan kapali; bot hazir sorular ve arama ile calisir.
+      # Acmak icin imaja Node.js + @anthropic-ai/claude-code eklenmeli ve
+      # CLAUDE_CODE_OAUTH_TOKEN tanimlanmalidir.
+      Claude__Enabled: ${CLAUDE_ENABLED:-false}
+      Claude__OAuthToken: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+
+      # Yonetici hesabi kaynak kodda degil, ortam degiskeninde.
+      SeedAdmin__Email: ${SEED_ADMIN_EMAIL:?SEED_ADMIN_EMAIL tanimli degil - .env dosyasini olusturun}
+      SeedAdmin__Password: ${SEED_ADMIN_PASSWORD:?SEED_ADMIN_PASSWORD tanimli degil - .env dosyasini olusturun}
     restart: unless-stopped
 
 volumes:

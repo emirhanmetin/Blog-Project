@@ -67,15 +67,66 @@ Migration'lar uygulama açılışında otomatik uygulanır.
 | POST/PUT/DELETE | `/api/Category` | `Admin` |
 | GET | `/api/Comment/{id}`, `/api/Comment/post/{postId}` | Herkes |
 | POST/PUT/DELETE | `/api/Comment` | Giriş yapmış kullanıcı |
+| GET | `/api/Chat/presets` | Herkes |
+| POST | `/api/Chat` | Herkes (IP başına 10 istek/dk) |
+
+## Sohbet botu
+
+Sitenin sağ alt köşesindeki widget, blogdaki yazılar hakkındaki soruları
+yanıtlar. Yalnızca **okur**: yorum yazma, giriş yapma veya yazı oluşturma gibi
+yan etkili hiçbir işlem yapamaz.
+
+Bir soru sırayla üç katmana sunulur, ilk cevap veren kazanır:
+
+| Katman | Ne yapar | Süre | Dil modeli |
+|---|---|---|---|
+| Hazır sorular | 6 çipin cevabı doğrudan veritabanından gelir. Serbest metin bir çipe denk düşerse (`"en çok okunan"`) yine buradan cevaplanır | ~5 ms | Kullanılmaz |
+| Dil modeli | Soruyla ilgili yazılar aranır, bulunanlar bağlam olarak modele verilir | ~7 sn | Kullanılır |
+| Yedek | Model kullanılamıyorsa arama sonucu gösterilir | ~20 ms | Kullanılmaz |
+
+Bu yüzden bot, dil modeli hiç yapılandırılmamış olsa bile çalışır ve hiçbir
+koşulda hata ekranı göstermez.
+
+### Dil modeli: abonelik, API anahtarı değil
+
+Model erişimi `claude` komut satırı aracı bir alt süreç olarak çalıştırılarak
+sağlanır ve makinedeki **Claude aboneliğini** kullanır — API anahtarı istemez,
+ek fatura doğurmaz.
+
+Bu güvence koda gömülüdür:
+
+- Alt sürecin ortamından `ANTHROPIC_API_KEY`, `ANTHROPIC_AUTH_TOKEN` ve
+  `ANTHROPIC_BASE_URL` silinir. Bunlar tanımlıysa CLI onları abonelik
+  oturumuna *tercih eder*, yani ücretli yola geçerdi.
+- İlk çağrıdan önce `claude auth status` ile oturumun gerçekten abonelik
+  oturumu (`authMethod: claude.ai`) olduğu doğrulanır. Doğrulanamazsa model
+  **hiç çağrılmaz**, bot yedek katmanla çalışır.
+
+Güvenlik tarafında `claude` sunucuda çalışan, kabuk yeteneği olan bir ajandır;
+üç önlem katmanlı uygulanır: tüm araçlar kapatılır (`--tools ""`), makineye
+özel yapılandırma devre dışı bırakılır (`--safe-mode`) ve süreç boş bir çalışma
+dizininde başlatılır. Kullanıcı metni komut satırına hiç yazılmaz, yalnızca
+stdin ile geçer.
+
+### Çalıştırma
+
+Yerelde ek kurulum gerekmez; `claude` kuruluysa ve giriş yapılmışsa bot
+kendiliğinden devreye girer:
+
+```bash
+dotnet run --project Blog.WebUI
+```
+
+Docker imajında `claude` **kurulu değildir**, bu yüzden `docker compose up` ile
+bot dil modeli olmadan (hazır sorular + arama ile) çalışır. Açmak için imaja
+Node.js ve `@anthropic-ai/claude-code` eklenmeli, `claude setup-token` ile
+üretilen değer `.env` içinde `CLAUDE_CODE_OAUTH_TOKEN` olarak tanımlanmalı ve
+`CLAUDE_ENABLED=true` yapılmalıdır.
+
+Ayarlar `appsettings.json` içindeki `Claude` bölümündedir (model, zaman aşımı,
+eşzamanlılık, süreç başına harcama tavanı).
 
 ## Test
 
 `postman/test.json` dosyası Postman Collection Runner'ın "Test data file"
 alanında kullanılmak üzere 5 iterasyonluk veri içerir.
-
-## Mimari inceleme
-
-Projenin SOLID, tasarım desenleri ve Clean Architecture açısından ayrıntılı
-değerlendirmesi ve yol haritası: [`docs/ARCHITECTURE_REVIEW.md`](docs/ARCHITECTURE_REVIEW.md)
-
-Kurulum ve çalıştırma adımlarının ayrıntılı anlatımı: [`docs/KURULUM.md`](docs/KURULUM.md)
