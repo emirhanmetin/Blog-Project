@@ -1,47 +1,41 @@
+using Blog.Application.Abstractions.Identity;
+using Blog.Application.Abstractions.Persistence;
+using Blog.Application.Chat;
+using Blog.Application.DependencyInjection;
 using Blog.Infrastructure.DependencyInjection;
-using Blog.Infrastructure.Identity;
-using Blog.Infrastructure.Persistence.Context;
+using Blog.WebUI.Identity;
+using Blog.WebUI.Middleware;
+using Blog.WebUI.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
-using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
+// ---------------------------------------------------------------------------
+// Bilesim koku. Her katman kendi kayitlarindan sorumludur; bu dosya yalnizca
+// onlari bir araya getirir. DbContext, UserManager, imzalama anahtari gibi
+// altyapi ayrintilari burada gorunmez.
+// ---------------------------------------------------------------------------
+builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-var jwtSettings = builder.Configuration.GetRequiredSection("JwtSettings");
-var secretKey = jwtSettings["SecretKey"]
-    ?? throw new InvalidOperationException("JwtSettings:SecretKey must be configured through User Secrets or an environment variable.");
+// Sohbet botunun site hakkinda soyledikleri koda gomulu degil yapilandirmada.
+// Bolum tanimli degilse makul varsayilanlar gecerli olur; bot yapilandirma
+// eksik diye susmaz.
+builder.Services.AddSingleton(
+    builder.Configuration.GetSection(SiteInfo.SectionName).Get<SiteInfo>() ?? SiteInfo.Default);
 
-if (Encoding.UTF8.GetByteCount(secretKey) < 32)
-{
-    throw new InvalidOperationException("JwtSettings:SecretKey must be at least 32 bytes long.");
-}
+// Sohbet ucu projedeki en pahali uctur: tek bir istek arama sorgularina ve
+// bir dil modeli cagrisina donusebilir.
+builder.Services.AddChatRateLimiting();
 
-var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(secretKey));
+// ICurrentUser'in HTTP karsiligi sunum katmanina aittir.
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
-builder.Services.AddAuthentication(options =>
-{
-    options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
-    options.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
-})
-.AddJwtBearer(options =>
-{
-    options.TokenValidationParameters = new TokenValidationParameters
-    {
-        ValidateIssuerSigningKey = true,
-        IssuerSigningKey = key,
-        ValidateIssuer = true,
-        ValidIssuer = jwtSettings["Issuer"],
-        ValidateAudience = true,
-        ValidAudience = jwtSettings["Audience"],
-        ValidateLifetime = true,
-        ClockSkew = TimeSpan.Zero
-    };
-});
+// Tum hatalar tek bir yerde ProblemDetails'e cevrilir (RFC 9457).
+builder.Services.AddProblemDetails();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
@@ -51,7 +45,7 @@ builder.Services.AddSwaggerGen(options =>
     {
         Title = "Blog Project API",
         Version = "v1",
-        Description = "Blog API with JWT Authentication"
+        Description = "Clean Architecture ile katmanlanmis blog REST API'si. JWT kimlik dogrulama kullanir."
     });
 
     var securityScheme = new OpenApiSecurityScheme
@@ -79,6 +73,7 @@ builder.Services.AddSwaggerGen(options =>
 
 builder.Services.AddCors(options =>
 {
+    // TODO (yol haritasi 2.5): izinli origin'ler yapilandirmadan okunacak.
     options.AddPolicy("AllowAll", corsPolicyBuilder =>
     {
         corsPolicyBuilder
@@ -90,57 +85,68 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
+// Istisna cevirici en basta: altindaki tum middleware'lerin hatalarini yakalar.
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+
 if (!app.Environment.IsDevelopment())
 {
-    app.UseExceptionHandler("/Error");
     app.UseHsts();
     app.UseHttpsRedirection();
 }
 
-app.UseStaticFiles();
 app.UseSwagger();
-app.UseSwaggerUI(options =>
-{
-    options.SwaggerEndpoint("/swagger/v1/swagger.json", "Blog API v1");
-});
+app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "Blog API v1"));
+
+// Arayuz wwwroot'tan sunulur: ayri bir sunucu, ayri bir port ve ayri bir
+// dagitim adimi olmadan tek "docker compose up" ile calisir.
+app.UseDefaultFiles();
+app.UseStaticFiles();
 
 app.UseRouting();
 app.UseCors("AllowAll");
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
-app.MapStaticAssets();
+app.MapHealthChecks("/health");
 
-using (var scope = app.Services.CreateScope())
+// Istemci tarafi yonlendirme: API veya statik dosya olmayan yollar
+// index.html'e dusurulur ki sayfa yenilendiginde 404 alinmasin.
+app.MapFallbackToFile("index.html");
+
+await InitializeDatabaseAsync(app);
+
+app.Run();
+
+// ---------------------------------------------------------------------------
+// Migration + seed. Somut is IDatabaseInitializer'in arkasindadir; burada
+// yalnizca "ne zaman calisacagi" ve hata halinde ne olacagi karari verilir.
+// ---------------------------------------------------------------------------
+static async Task InitializeDatabaseAsync(WebApplication app)
 {
-    var services = scope.ServiceProvider;
-    var logger = services.GetRequiredService<ILogger<Program>>();
+    using var scope = app.Services.CreateScope();
+    var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
     try
     {
-        // Migration'lari seed'den ONCE uygula. Bos bir veritabaniyla acilan
-        // container'da (docker compose up) tablolar aksi halde hic olusmaz ve
-        // seeder "Invalid object name 'AspNetRoles'" ile patlar.
-        var dbContext = services.GetRequiredService<BlogDbContext>();
-        logger.LogInformation("Applying database migrations...");
-        await dbContext.Database.MigrateAsync();
-
-        var roleManager = services.GetRequiredService<RoleManager<IdentityRole>>();
-        var userManager = services.GetRequiredService<UserManager<ApplicationUser>>();
-
-        await IdentitySeeder.SeedAsync(roleManager, userManager);
-        logger.LogInformation("Database migration and seeding completed.");
+        var initializer = scope.ServiceProvider.GetRequiredService<IDatabaseInitializer>();
+        await initializer.InitializeAsync();
     }
     catch (Exception ex)
     {
         logger.LogError(ex, "An error occurred while migrating or seeding the database");
 
         // Bilincli olarak yeniden firlatiliyor: veritabani hazir degilken ayakta
-        // kalan bir uygulama her istekte 500 doner ve teshisi zorlasir. Hizli
+        // kalan bir uygulama her istekte 500 doner ve teshisi zorlastirir. Hizli
         // cokmek, container restart politikasinin devreye girmesini saglar.
         throw;
     }
 }
 
-app.Run();
+/// <summary>
+/// Entegrasyon testlerinin WebApplicationFactory&lt;Program&gt; ile bu
+/// derlemeyi hedefleyebilmesi icin gorunur kilindi (yol haritasi 2.1).
+/// </summary>
+public partial class Program;
