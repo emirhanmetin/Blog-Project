@@ -90,7 +90,12 @@ public static class InfrastructureServiceRegistration
 
         // Saglik kontrolu veritabanina bakar, dolayisiyla bir altyapi
         // ayrintisidir; sunum katmanina DbContext sizdirmamak icin burada.
-        services.AddHealthChecks().AddDbContextCheck<BlogDbContext>("database");
+        //
+        // "ready" etiketi onemli: bu kontrol /health/ready altinda kosar,
+        // /health/live altinda KOSMAZ. Veritabani gecici olarak erisilemez
+        // oldugunda dogru tepki "trafik gonderme"dir, "sureci oldur" degil.
+        services.AddHealthChecks()
+            .AddDbContextCheck<BlogDbContext>("database", tags: ["ready"]);
 
         return services;
     }

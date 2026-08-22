@@ -3,13 +3,35 @@ using Blog.Application.Abstractions.Persistence;
 using Blog.Application.Chat;
 using Blog.Application.DependencyInjection;
 using Blog.Infrastructure.DependencyInjection;
+using Blog.WebUI.Caching;
 using Blog.WebUI.Identity;
 using Blog.WebUI.Middleware;
 using Blog.WebUI.RateLimiting;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.OpenApi;
+using Serilog;
+using Serilog.Events;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// ---------------------------------------------------------------------------
+// Loglama. Varsayilan saglayicinin yerini Serilog aliyor.
+//
+// Kazanc bicimdedir: metin yerine YAPILANDIRILMIS log. "GET /api/Post 200 in
+// 12ms" bir cumledir; aranmasi icin metin eslesmesi gerekir. Ayni satir
+// yapilandirilmis olarak yazildiginda StatusCode, Elapsed ve CorrelationId
+// birer alandir — "suresi 500 ms'yi asan istekler" diye sorgulanabilir.
+//
+// Yapilandirma appsettings'ten okunuyor; boylece log seviyesi yeniden
+// derlemeden degistirilebilir.
+// ---------------------------------------------------------------------------
+builder.Host.UseSerilog((context, services, configuration) => configuration
+    .ReadFrom.Configuration(context.Configuration)
+    .ReadFrom.Services(services)
+    .Enrich.FromLogContext()
+    .Enrich.WithProperty("Application", "BlogProje")
+    .WriteTo.Console());
 
 // ---------------------------------------------------------------------------
 // Bilesim koku. Her katman kendi kayitlarindan sorumludur; bu dosya yalnizca
@@ -29,12 +51,30 @@ builder.Services.AddSingleton(
 // bir dil modeli cagrisina donusebilir.
 builder.Services.AddApiRateLimiting(builder.Configuration);
 
+// Ana sayfanin actigi listeler icin cikti onbellegi. Ayrintili gerekce ve
+// kullaniciya ozel alanlarin nasil korundugu OutputCachePolicies icinde.
+builder.Services.AddApiOutputCache(builder.Configuration);
+
 // ICurrentUser'in HTTP karsiligi sunum katmanina aittir.
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
 
 // Tum hatalar tek bir yerde ProblemDetails'e cevrilir (RFC 9457).
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options =>
+{
+    // Korelasyon kimligi HER hata govdesine burada ekleniyor.
+    //
+    // Bunu istisna isleyicisinin icinde yapmak yetmez: NotFound() gibi
+    // controller'in kendi dondurdugu durum kodlari istisna uretmez, govdeyi
+    // UseStatusCodePages doldurur ve o yol isleyiciye hic ugramaz. Sonuc,
+    // bazi hatalarda olan bazilarinda olmayan bir alan olurdu — yani
+    // kullaniciya "hata kodunuzu soyleyin" demenin guvenilmez oldugu bir
+    // sistem. Tek nokta burasi.
+    options.CustomizeProblemDetails = context =>
+    {
+        context.ProblemDetails.Extensions["correlationId"] = context.HttpContext.TraceIdentifier;
+    };
+});
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
 builder.Services.AddControllers();
@@ -107,7 +147,24 @@ builder.Services.AddCors(options =>
 
 var app = builder.Build();
 
-// Istisna cevirici en basta: altindaki tum middleware'lerin hatalarini yakalar.
+// Korelasyon kimligi her seyden once: altindaki her middleware'in urettigi
+// log satiri kimligi tasisin, istisna isleyicisi de dahil.
+app.UseCorrelationId();
+
+// Istek basina tek satir ozet log (metot, yol, durum kodu, sure). Kendi elle
+// yazilmis loglarimizin yerine gecmez, onlarin cercevesini kurar.
+app.UseSerilogRequestLogging(options =>
+{
+    // Saglik kontrolleri saniyede bir kosar; Information seviyesinde
+    // loglanmalari gercek trafigi gorunmez kilar.
+    options.GetLevel = (httpContext, elapsed, exception) =>
+        exception is not null ? LogEventLevel.Error
+        : httpContext.Response.StatusCode >= 500 ? LogEventLevel.Error
+        : httpContext.Request.Path.StartsWithSegments("/health") ? LogEventLevel.Verbose
+        : LogEventLevel.Information;
+});
+
+// Istisna cevirici: altindaki tum middleware'lerin hatalarini yakalar.
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
@@ -144,11 +201,40 @@ app.UseStaticFiles();
 app.UseRouting();
 app.UseCors(CorsPolicyName);
 app.UseRateLimiter();
+
+// Onbellek kimlik dogrulamadan ONCE: onbellekten karsilanan bir istek
+// asagidaki hicbir middleware'i mesgul etmesin. Kullaniciya ozel alanlarin
+// nasil korundugu OutputCachePolicies'te anlatiliyor.
+app.UseOutputCache();
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+// ---------------------------------------------------------------------------
+// Saglik uclari. Tek bir /health yeterli degil, cunku iki farkli soru var:
+//
+//   /health/live   "Surec ayakta mi?" Bagimliliklara BAKMAZ. Container
+//                  yoneticisi buna hayir cevabi alirsa sureci yeniden
+//                  baslatir — veritabani gecici olarak erisilemez oldugu icin
+//                  saglikli bir sureci oldurmek ise yaramaz, zarar verir.
+//
+//   /health/ready  "Istek alabilir mi?" Veritabanina bakar. Hayir cevabi
+//                  "trafik gonderme" demektir, "oldur" degil.
+//
+// /health ikisinin toplamidir ve geriye donuk uyumluluk icin duruyor.
+// ---------------------------------------------------------------------------
 app.MapHealthChecks("/health");
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false
+});
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready")
+});
 
 // Istemci tarafi yonlendirme: API veya statik dosya olmayan yollar
 // index.html'e dusurulur ki sayfa yenilendiginde 404 alinmasin.

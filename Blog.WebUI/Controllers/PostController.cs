@@ -1,7 +1,9 @@
 using Blog.Application.Abstractions.Services;
 using Blog.Application.DTOs;
+using Blog.WebUI.Caching;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.OutputCaching;
 
 namespace Blog.WebUI.Controllers;
 
@@ -11,14 +13,25 @@ namespace Blog.WebUI.Controllers;
 public class PostController : ControllerBase
 {
     private readonly IPostService _postService;
+    private readonly IOutputCacheStore _outputCache;
 
-    public PostController(IPostService postService)
+    public PostController(IPostService postService, IOutputCacheStore outputCache)
     {
         _postService = postService;
+        _outputCache = outputCache;
     }
+
+    /// <summary>
+    /// Yazi listelerinin onbellegini temizler. Veriyi degistiren her islemden
+    /// sonra cagrilir; aksi halde yazar kendi yazisini olusturduktan sonra
+    /// otuz saniye boyunca listede goremezdi.
+    /// </summary>
+    private Task InvalidatePostCachesAsync(CancellationToken cancellationToken) =>
+        _outputCache.EvictByTagAsync(OutputCachePolicies.PostsTag, cancellationToken).AsTask();
 
     /// <summary>Sayfalanmis yazi listesi. Kategoriye ve arama metnine gore filtrelenebilir.</summary>
     [HttpGet]
+    [OutputCache(PolicyName = OutputCachePolicies.PublicLists)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<PagedResult<PostDTO>>> GetPaged(
         [FromQuery] int page = 1,
@@ -51,6 +64,7 @@ public class PostController : ControllerBase
     }
 
     [HttpGet("featured")]
+    [OutputCache(PolicyName = OutputCachePolicies.PublicLists)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<PostDTO>> GetFeatured(CancellationToken cancellationToken)
@@ -60,6 +74,7 @@ public class PostController : ControllerBase
     }
 
     [HttpGet("latest/{count:int}")]
+    [OutputCache(PolicyName = OutputCachePolicies.PublicLists)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<PostDTO>>> GetLatest(int count, CancellationToken cancellationToken)
     {
@@ -67,6 +82,7 @@ public class PostController : ControllerBase
     }
 
     [HttpGet("popular/{count:int}")]
+    [OutputCache(PolicyName = OutputCachePolicies.PublicLists)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<PostDTO>>> GetPopular(int count, CancellationToken cancellationToken)
     {
@@ -74,6 +90,7 @@ public class PostController : ControllerBase
     }
 
     [HttpGet("category/{categoryId:int}")]
+    [OutputCache(PolicyName = OutputCachePolicies.PublicLists)]
     [ProducesResponseType(StatusCodes.Status200OK)]
     public async Task<ActionResult<IReadOnlyList<PostDTO>>> GetByCategory(int categoryId, CancellationToken cancellationToken)
     {
@@ -94,6 +111,8 @@ public class PostController : ControllerBase
         // alir, boylece istek govdesiyle baska bir yazar adina yazi
         // olusturmak mumkun degildir.
         var postId = await _postService.CreateAsync(request, cancellationToken);
+        await InvalidatePostCachesAsync(cancellationToken);
+
         return CreatedAtAction(nameof(GetById), new { id = postId }, new { id = postId });
     }
 
@@ -111,6 +130,8 @@ public class PostController : ControllerBase
         CancellationToken cancellationToken)
     {
         await _postService.UpdateAsync(id, request, cancellationToken);
+        await InvalidatePostCachesAsync(cancellationToken);
+
         return NoContent();
     }
 
@@ -124,6 +145,8 @@ public class PostController : ControllerBase
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
         await _postService.DeleteAsync(id, cancellationToken);
+        await InvalidatePostCachesAsync(cancellationToken);
+
         return NoContent();
     }
 }

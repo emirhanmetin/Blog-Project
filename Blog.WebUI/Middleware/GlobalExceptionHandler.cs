@@ -59,6 +59,10 @@ internal sealed class GlobalExceptionHandler : IExceptionHandler
                 Status = statusCode,
                 Title = title,
                 Detail = detail,
+                // Korelasyon kimligi burada EKLENMIYOR: onu her hata govdesi
+                // icin tek noktadan ekleyen CustomizeProblemDetails var
+                // (Program.cs). Burada da eklemek, ayni bilginin iki yerden
+                // yonetilmesi demek olurdu.
                 Instance = $"{httpContext.Request.Method} {httpContext.Request.Path}"
             }
         });
