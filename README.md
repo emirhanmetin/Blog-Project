@@ -128,5 +128,23 @@ eşzamanlılık, süreç başına harcama tavanı).
 
 ## Test
 
+```bash
+dotnet test
+```
+
+| Proje | Kapsam | Süre |
+|---|---|---|
+| `Blog.UnitTests` | İş kuralları: sahiplik/yetkilendirme, slug üretimi, sayfalama sınır değerleri | ~0,2 sn |
+| `Blog.IntegrationTests` | Uygulamanın tamamı bellekte ayağa kalkar; gerçek middleware zinciri, gerçek JWT doğrulaması | ~5 sn |
+
+Entegrasyon testleri SQL Server yerine bellekte bir SQLite kullanır. Bu bir
+ödündür ve açıkça kabul edilir: SQL üretimi veya SQL Server'a özgü davranış
+doğrulanmaz. Doğrulanan şey, bir HTTP isteği geldiğinde kimlik doğrulama,
+yetkilendirme ve iş kurallarının **birlikte** doğru çalışıp çalışmadığıdır.
+
+En kritik senaryo: iki ayrı kullanıcı gerçekten kayıt olur, gerçekten token
+alır ve biri diğerinin yazısını değiştirmeye çalışır — beklenen sonuç `403`
+ve yazının değişmeden kalması.
+
 `postman/test.json` dosyası Postman Collection Runner'ın "Test data file"
 alanında kullanılmak üzere 5 iterasyonluk veri içerir.

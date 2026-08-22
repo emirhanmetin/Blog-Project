@@ -27,7 +27,7 @@ builder.Services.AddSingleton(
 
 // Sohbet ucu projedeki en pahali uctur: tek bir istek arama sorgularina ve
 // bir dil modeli cagrisina donusebilir.
-builder.Services.AddChatRateLimiting();
+builder.Services.AddApiRateLimiting(builder.Configuration);
 
 // ICurrentUser'in HTTP karsiligi sunum katmanina aittir.
 builder.Services.AddHttpContextAccessor();
@@ -71,15 +71,37 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
+// ---------------------------------------------------------------------------
+// CORS. Izinli origin'ler yapilandirmadan okunur.
+//
+// Arayuz API ile ayni kokenden sunuldugu icin uygulamanin kendisi CORS'a
+// ihtiyac duymaz; bu politika yalnizca API'yi baska bir yerden tuketmek
+// isteyen istemciler icindir. Bu yuzden varsayilan "hicbiri"dir:
+// yapilandirmada origin tanimli degilse tarayici kaynakli capraz istekler
+// reddedilir. Onceki hal AllowAnyOrigin idi — yani herhangi bir sitedeki
+// herhangi bir sayfa API'ye tarayici uzerinden istek atabiliyordu.
+// ---------------------------------------------------------------------------
+const string CorsPolicyName = "BlogApiCors";
+
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>() ?? [];
+
 builder.Services.AddCors(options =>
 {
-    // TODO (yol haritasi 2.5): izinli origin'ler yapilandirmadan okunacak.
-    options.AddPolicy("AllowAll", corsPolicyBuilder =>
+    options.AddPolicy(CorsPolicyName, corsPolicyBuilder =>
     {
+        if (allowedOrigins.Length == 0)
+            return;
+
         corsPolicyBuilder
-            .AllowAnyOrigin()
+            .WithOrigins(allowedOrigins)
             .AllowAnyMethod()
-            .AllowAnyHeader();
+            .AllowAnyHeader()
+            // Kimlik bilgisi tasiyan capraz istekler acikca izinli origin'ler
+            // olmadan mumkun olmamalidir; AllowAnyOrigin ile bir arada
+            // kullanilmasi zaten tarayici tarafindan reddedilirdi.
+            .AllowCredentials();
     });
 });
 
@@ -89,12 +111,28 @@ var app = builder.Build();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
 
-if (!app.Environment.IsDevelopment())
+// HTTPS yonlendirmesi ortama gore DEGIL yapilandirmaya gore aciliyor.
+//
+// Gerekce: "Production'da calismak" ile "TLS'i kendi sonlandirmak" ayni sey
+// degildir. Container icinde TLS'i genellikle onundeki ters vekil sonlandirir;
+// boyle bir kurulumda uygulamanin kendi kendine https'e yonlendirmesi,
+// publish edilmemis bir porta yonlendirme demektir ve tum istekleri kirar.
+// Onceki surumde bu yuzden docker-compose ortami Development'a sabitliyordu —
+// yani bir dagitim ayrintisi yuzunden uygulama uretimde gelistirme kipinde
+// calisiyordu. Karar artik dogru yerde veriliyor.
+var useHttpsRedirection = builder.Configuration.GetValue(
+    "Security:UseHttpsRedirection",
+    defaultValue: !app.Environment.IsDevelopment());
+
+if (useHttpsRedirection)
 {
     app.UseHsts();
     app.UseHttpsRedirection();
 }
 
+// Swagger her ortamda acik. Bu bir gozden kacma degil bilincli tercih:
+// proje bir portfolyo/demo urunu ve API'nin kesfedilebilir olmasi
+// isteniyor. Kapali bir kurulum icin tek satirlik bir kosul yeter.
 app.UseSwagger();
 app.UseSwaggerUI(options => options.SwaggerEndpoint("/swagger/v1/swagger.json", "Blog API v1"));
 
@@ -104,7 +142,7 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 
 app.UseRouting();
-app.UseCors("AllowAll");
+app.UseCors(CorsPolicyName);
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();

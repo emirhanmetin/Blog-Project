@@ -41,12 +41,22 @@ services:
       # koleksiyonu ve postman/test.json icindeki baseUrl degismeden calisir.
       - "5272:8080"
     environment:
-      # Development bilincli bir tercih: Program.cs bu ortam disinda
-      # UseHttpsRedirection cagiriyor ve HTTPS portu publish edilmedigi icin
-      # tum istekler ulasilamayan bir adrese yonlendirilirdi. Ayrica
-      # UseExceptionHandler("/Error") isaret ettigi endpoint mevcut degil.
-      ASPNETCORE_ENVIRONMENT: Development
+      # Uygulama uretim kipinde calisir: ayrintili hata sayfalari kapali,
+      # gelistirici istisna sayfasi yok.
+      ASPNETCORE_ENVIRONMENT: Production
       ASPNETCORE_HTTP_PORTS: "8080"
+
+      # HTTPS yonlendirmesi kapali. Bu bir guvenlik odunu degil bir dagitim
+      # gercegi: container yalnizca HTTP portu publish ediyor ve TLS gercek
+      # bir kurulumda onundeki ters vekil tarafindan sonlandirilir. Uygulama
+      # kendi kendine https'e yonlendirseydi tum istekler ulasilamayan bir
+      # adrese giderdi. Onceki surumde ayni sorun ortami Development'a
+      # sabitleyerek cozuluyordu; karar artik dogru yerde.
+      Security__UseHttpsRedirection: "false"
+
+      # CORS: arayuz API ile ayni kokenden sunuldugu icin liste dar tutuldu.
+      # Baska bir istemciden tuketilecekse origin buraya eklenir.
+      Cors__AllowedOrigins__0: "http://localhost:5272"
 
       # ASP.NET Core'da ":" ayraci ortam degiskeninde "__" olarak yazilir.
       # TrustServerCertificate zorunlu: SQL Server container'i self-signed

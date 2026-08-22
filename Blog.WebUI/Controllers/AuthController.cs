@@ -1,6 +1,8 @@
 using Blog.Application.Abstractions.Identity;
 using Blog.Application.DTOs;
+using Blog.WebUI.RateLimiting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 
 namespace Blog.WebUI.Controllers;
 
@@ -11,6 +13,10 @@ namespace Blog.WebUI.Controllers;
 [ApiController]
 [Route("api/[controller]")]
 [Produces("application/json")]
+// Her iki uc da hiz sinirli. Login'de korunan sey parolalardir: sinirsiz
+// deneme hakki, zayif bir parolayi er ya da gec bulunabilir kilar. Register'da
+// korunan sey veritabanidir: bir betik dakikada binlerce hesap acamamalidir.
+[EnableRateLimiting(RateLimitPolicies.Auth)]
 public class AuthController : ControllerBase
 {
     private readonly IIdentityService _identityService;
@@ -24,6 +30,7 @@ public class AuthController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<LoginResponse>> Login(
         [FromBody] LoginRequest request,
         CancellationToken cancellationToken)
@@ -35,6 +42,7 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     [ProducesResponseType(StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     public async Task<ActionResult<RegisterResponse>> Register(
         [FromBody] RegisterRequest request,
         CancellationToken cancellationToken)

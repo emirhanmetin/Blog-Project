@@ -32,16 +32,42 @@ jobs:
         run: dotnet build BlogProje.slnx --configuration Release --no-restore
 
       - name: Test
-        # NOT: Blog.UnitTests su anda hicbir projeye referans vermiyor ve testler
-        # bos. Bu adim gecse bile anlamli bir dogrulama yapmiyor — gercek testler
-        # eklendiginde deger kazanacak.
-        run: dotnet test BlogProje.slnx --configuration Release --no-build --verbosity normal
+        # Birim testleri is kurallarini (ozellikle sahiplik/yetkilendirme)
+        # dogrular; entegrasyon testleri ayni kurallari gercek HTTP zinciri
+        # uzerinden, iki ayri kullaniciyla dogrular.
+        run: >-
+          dotnet test BlogProje.slnx
+          --configuration Release
+          --no-build
+          --verbosity normal
+          --logger "trx;LogFileName=test-results.trx"
+          --collect:"XPlat Code Coverage"
+          --results-directory ./TestResults
+
+      - name: Kapsam ozetini yaz
+        # Pipeline yesil yandiginda "kac test kostu, ne kadarini kapsadi"
+        # sorusunun cevabi bir adimin loglarina gomulu kalmasin diye is
+        # ozetine basiliyor.
+        if: always()
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool
+          reportgenerator \
+            -reports:"./TestResults/**/coverage.cobertura.xml" \
+            -targetdir:"./TestResults/report" \
+            -reporttypes:"MarkdownSummaryGithub"
+          cat ./TestResults/report/SummaryGithub.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Test sonuclarini yukle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: ./TestResults
+          retention-days: 7
 
       - name: Guvenlik acigi olan paketleri listele
-        # Her iki csproj'da <NoWarn>$(NoWarn);NU1903</NoWarn> var; bu, bilinen
-        # guvenlik acigi uyarisini derlemede susturuyor. Bu adim onu gorunur kilar.
-        # continue-on-error: pipeline'i kirmadan raporlar.
-        continue-on-error: true
+        # Uyari susturmasi (NoWarn NU1903) projeden kaldirildi; bu adim
+        # gecisli bagimliliklardaki aciklari da gorunur kilar.
         run: dotnet list BlogProje.slnx package --vulnerable --include-transitive
 
   docker:
