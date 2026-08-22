@@ -38,6 +38,12 @@ public interface IPostRepository : IRepository<Post>
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Tum yazilarin goruntulenme toplami. Kayitlari bellege cekip
+    /// toplamak yerine veritabaninda SUM ile hesaplanir.
+    /// </summary>
+    Task<int> GetTotalViewCountAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Goruntulenme sayacini veritabani tarafinda artirir. Kaydi cekip
     /// geri yazmak yerine tek UPDATE kullanilir; es zamanli okumalarda
     /// sayac kaybi olmaz.

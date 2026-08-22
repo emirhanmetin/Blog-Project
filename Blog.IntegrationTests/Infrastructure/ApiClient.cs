@@ -13,6 +13,8 @@ internal sealed class ApiClient
 {
     private readonly HttpClient _http;
 
+    private const string Password = "Test-Parola-2026!";
+
     private ApiClient(HttpClient http) => _http = http;
 
     public static ApiClient Anonymous(BlogApiFactory factory) =>
@@ -24,7 +26,6 @@ internal sealed class ApiClient
         string email,
         string userName)
     {
-        const string password = "Test-Parola-2026!";
         var http = factory.CreateClient();
 
         var register = await http.PostAsJsonAsync("/api/Auth/register", new RegisterRequest
@@ -33,8 +34,8 @@ internal sealed class ApiClient
             LastName = "Testci",
             Email = email,
             UserName = userName,
-            Password = password,
-            ConfirmPassword = password
+            Password = Password,
+            ConfirmPassword = Password
         });
 
         register.EnsureSuccessStatusCode();
@@ -42,7 +43,33 @@ internal sealed class ApiClient
         var login = await http.PostAsJsonAsync("/api/Auth/login", new LoginRequest
         {
             Email = email,
-            Password = password
+            Password = Password
+        });
+
+        login.EnsureSuccessStatusCode();
+
+        var body = await login.Content.ReadFromJsonAsync<LoginResponse>();
+        var token = body?.Token
+            ?? throw new InvalidOperationException($"'{email}' icin token alinamadi.");
+
+        http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        return new ApiClient(http);
+    }
+
+    /// <summary>
+    /// Zaten kayitli bir kullanici icin YENI bir token alir. Rol degistikten
+    /// sonra gerekir: rol iddiasi token uretilirken yazilir, sonradan
+    /// eklenen bir rol eski token'da bulunmaz.
+    /// </summary>
+    public static async Task<ApiClient> SignedInAs(BlogApiFactory factory, string email)
+    {
+        var http = factory.CreateClient();
+
+        var login = await http.PostAsJsonAsync("/api/Auth/login", new LoginRequest
+        {
+            Email = email,
+            Password = Password
         });
 
         login.EnsureSuccessStatusCode();

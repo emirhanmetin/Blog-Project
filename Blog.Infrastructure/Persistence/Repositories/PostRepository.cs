@@ -105,12 +105,37 @@ public class PostRepository : Repository<Post>, IPostRepository
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<int> GetTotalViewCountAsync(CancellationToken cancellationToken = default)
+    {
+        // SumAsync bos kumede 0 doner; ayrica kontrol gerekmiyor.
+        return await DbSet
+            .AsNoTracking()
+            .SumAsync(post => post.ViewCount, cancellationToken);
+    }
+
+    /// <summary>
+    /// Slug'in kullanimda olup olmadigini soyler. SILINMIS yazilari da sayar.
+    /// </summary>
+    /// <remarks>
+    /// IgnoreQueryFilters burada zorunludur ve sebebi somut bir hatadir:
+    /// soft delete edilen satir tabloda kalir ve Slug sutunundaki benzersiz
+    /// indeks FILTRESIZDIR — yani silinmis satirlari da kapsar. Global query
+    /// filter yuzunden bu metot silinmis yaziyi goremeseydi "slug bos" derdi,
+    /// ardindan INSERT indeksi ihlal eder ve kullanici 500 alirdi. Yani bir
+    /// yaziyi silip ayni baslikla yenisini acmak uygulamayi kirardi.
+    ///
+    /// Alternatif, indekse [IsDeleted] = 0 filtresi eklemekti (slug'in geri
+    /// kullanilabilmesi). Tercih edilmedi: silinmis bir yazinin adresi
+    /// baskasina devredilirse eski baglantilar sessizce yanlis icerige
+    /// gider. Slug'in kalici olarak rezerve kalmasi daha dogru bir davranis.
+    /// </remarks>
     public async Task<bool> SlugExistsAsync(
         string slug,
         int? excludingPostId = null,
         CancellationToken cancellationToken = default)
     {
         return await DbSet
+            .IgnoreQueryFilters()
             .AsNoTracking()
             .AnyAsync(
                 post => post.Slug == slug && (excludingPostId == null || post.Id != excludingPostId),

@@ -186,6 +186,21 @@ public sealed class BlogApiFactory : WebApplicationFactory<Program>
         return category.Id;
     }
 
+    /// <summary>
+    /// Var olan bir kullaniciyi bir role ekler. Rol iddiasi (claim) token
+    /// uretilirken yazildigi icin, cagirandan sonra YENI bir token alinmalidir.
+    /// </summary>
+    public async Task AddToRoleAsync(string email, string role)
+    {
+        using var scope = Services.CreateScope();
+        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<ApplicationUser>>();
+
+        var user = await userManager.FindByEmailAsync(email)
+            ?? throw new InvalidOperationException($"'{email}' bulunamadi.");
+
+        await userManager.AddToRoleAsync(user, role);
+    }
+
     private static async Task SeedRolesAsync(IServiceProvider serviceProvider)
     {
         var roleManager = serviceProvider.GetRequiredService<RoleManager<IdentityRole>>();

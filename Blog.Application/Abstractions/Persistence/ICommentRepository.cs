@@ -18,5 +18,11 @@ namespace Blog.Application.Abstractions.Persistence
         Task<IReadOnlyList<Comment>> GetLatestCommentsAsync(
             int count,
             CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Silinmemis yorumlarin sayisi. Tum kayitlari cekip .Count almak
+        /// yerine veritabaninda COUNT ile hesaplanir.
+        /// </summary>
+        Task<int> GetTotalCountAsync(CancellationToken cancellationToken = default);
     }
 }

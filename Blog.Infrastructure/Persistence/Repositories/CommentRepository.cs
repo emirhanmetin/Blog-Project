@@ -43,4 +43,10 @@ public class CommentRepository : Repository<Comment>, ICommentRepository
             .Take(count)
             .ToListAsync(cancellationToken);
     }
+
+    public async Task<int> GetTotalCountAsync(CancellationToken cancellationToken = default)
+    {
+        // Global query filter sayesinde silinmis yorumlar sayilmaz.
+        return await DbSet.AsNoTracking().CountAsync(cancellationToken);
+    }
 }

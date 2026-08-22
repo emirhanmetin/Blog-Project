@@ -8,6 +8,14 @@ Core, and SQL Server. Fully containerized with Docker Compose for one-command se
 .NET 10 üzerinde katmanlı mimari ile geliştirilen blog REST API'si.
 JWT kimlik doğrulama, rol bazlı yetkilendirme, EF Core ve soft delete içerir.
 
+## Belgeler
+
+| Belge | İçerik |
+|---|---|
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Katmanlar, bağımlılığın tersine çevrilmesi, bir isteğin uçtan uca yolculuğu, middleware sırası |
+| [`docs/adr/`](docs/adr/) | Mimari karar kayıtları — hangi seçenekler değerlendirildi, neden bu karar verildi, hangi olumsuz sonuçlar kabul edildi |
+| [`docs/PERFORMANCE.md`](docs/PERFORMANCE.md) | Çıktı önbelleğinin ölçülmüş kazancı, yöntem ve ölçümün sınırları |
+
 ## Mimari
 
 | Katman | Sorumluluk |
@@ -69,6 +77,11 @@ Migration'lar uygulama açılışında otomatik uygulanır.
 | POST/PUT/DELETE | `/api/Comment` | Giriş yapmış kullanıcı |
 | GET | `/api/Chat/presets` | Herkes |
 | POST | `/api/Chat` | Herkes (IP başına 10 istek/dk) |
+| GET | `/api/Dashboard` | `Admin` |
+| GET | `/health`, `/health/live`, `/health/ready` | Herkes |
+
+`POST /api/Auth/login` ve `/register` IP başına 5 istek/5 dakika ile
+sınırlıdır. Sınır aşıldığında `429` ve `Retry-After` başlığı döner.
 
 ## Sohbet botu
 
@@ -126,6 +139,26 @@ Node.js ve `@anthropic-ai/claude-code` eklenmeli, `claude setup-token` ile
 Ayarlar `appsettings.json` içindeki `Claude` bölümündedir (model, zaman aşımı,
 eşzamanlılık, süreç başına harcama tavanı).
 
+## Görünürlük
+
+Her istek bir korelasyon kimliği alır. Kimlik üç yerde birden bulunur:
+yanıt başlığında (`X-Correlation-Id`), o isteğin ürettiği her log satırında
+ve her hata gövdesinde (`correlationId` alanı). Yani kullanıcının ekranında
+gördüğü değer, doğrudan log'da aranabilen anahtardır.
+
+```bash
+curl -i http://localhost:5272/api/Post/999999
+# X-Correlation-Id: 0HNO0G438OUBG
+# {"status":404, ..., "correlationId":"0HNO0G438OUBG"}
+```
+
+İstemci kendi kimliğini gönderirse korunur, böylece istek birden fazla
+servisten geçtiğinde zincir kopmaz.
+
+Sağlık uçları ikiye ayrılmıştır: `/health/live` bağımlılıklara **bakmaz**
+(veritabanı geçici olarak erişilemez diye sağlıklı bir süreci öldürmek zarar
+verir), `/health/ready` veritabanına bakar ve "trafik gönderme" der.
+
 ## Test
 
 ```bash
@@ -134,8 +167,8 @@ dotnet test
 
 | Proje | Kapsam | Süre |
 |---|---|---|
-| `Blog.UnitTests` | İş kuralları: sahiplik/yetkilendirme, slug üretimi, sayfalama sınır değerleri | ~0,2 sn |
-| `Blog.IntegrationTests` | Uygulamanın tamamı bellekte ayağa kalkar; gerçek middleware zinciri, gerçek JWT doğrulaması | ~5 sn |
+| `Blog.UnitTests` (64) | İş kuralları: sahiplik/yetkilendirme, slug üretimi, sayfalama sınır değerleri | ~0,2 sn |
+| `Blog.IntegrationTests` (24) | Uygulamanın tamamı bellekte ayağa kalkar; gerçek middleware zinciri, gerçek JWT doğrulaması | ~6 sn |
 
 Entegrasyon testleri SQL Server yerine bellekte bir SQLite kullanır. Bu bir
 ödündür ve açıkça kabul edilir: SQL üretimi veya SQL Server'a özgü davranış

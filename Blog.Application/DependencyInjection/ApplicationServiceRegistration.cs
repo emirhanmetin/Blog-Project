@@ -19,6 +19,10 @@ public static class ApplicationServiceRegistration
         services.AddScoped<ICommentService, CommentService>();
         services.AddScoped<ICategoryService, CategoryService>();
 
+        // Yonetici paneli ozeti. Var olan servislerin hicbirine ait olmayan
+        // bir gorunum oldugu icin ayri duruyor.
+        services.AddScoped<IDashboardService, DashboardService>();
+
         // Sohbet botu. PresetAnswerService bir arayuz ardina saklanmadi:
         // ChatService ile ayni katmanda ve bagimliliklari (IPostService,
         // ICategoryService) zaten soyut oldugu icin test edilebilirligi
