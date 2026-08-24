@@ -13,13 +13,37 @@ public sealed record AiCompletionRequest(
     string? ResponseJsonSchema = null);
 
 /// <summary>
+/// Tek bir model cagrisinin tukettigi kaynak.
+/// </summary>
+/// <remarks>
+/// Abonelikle calisirken <see cref="CostUsd"/> bir fatura DEGILDIR; kota
+/// tuketiminin olculebilir karsiligidir. Ayri ayri tasinmalarinin sebebi
+/// dordunun de farkli maliyette olmasi: onbellekten okunan giris en ucuz,
+/// uretilen cikti en pahalidir.
+/// </remarks>
+public sealed record AiUsage(
+    int InputTokens,
+    int OutputTokens,
+    int CacheReadTokens,
+    int CacheCreationTokens,
+    decimal CostUsd)
+{
+    /// <summary>Modelin gercekten isledigi toplam token (giris + onbellek + cikti).</summary>
+    public int TotalTokens => InputTokens + CacheReadTokens + CacheCreationTokens + OutputTokens;
+}
+
+/// <summary>
 /// Model cevabi. Basarisizlik bir istisna degil bir sonuctur: sohbet botunda
 /// modele ulasamamak beklenen bir durumdur ve ust katman bunu sessizce
 /// arama sonucuna dusurerek karsilar.
 /// </summary>
-public sealed record AiCompletionResult(bool Succeeded, string Text, string? FailureReason)
+public sealed record AiCompletionResult(
+    bool Succeeded,
+    string Text,
+    string? FailureReason,
+    AiUsage? Usage = null)
 {
-    public static AiCompletionResult Ok(string text) => new(true, text, null);
+    public static AiCompletionResult Ok(string text, AiUsage? usage = null) => new(true, text, null, usage);
 
     public static AiCompletionResult Fail(string reason) => new(false, string.Empty, reason);
 }

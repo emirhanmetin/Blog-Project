@@ -63,6 +63,35 @@ public class ChatResponseDTO
 
     /// <summary>Cevabin altinda gosterilecek devam onerileri.</summary>
     public IReadOnlyList<ChatPresetDTO> Suggestions { get; set; } = [];
+
+    /// <summary>
+    /// Bu cevabin tukettigi token. Yalnizca dil modeli calistiginda dolar;
+    /// hazir soru ve arama yedegi model cagirmadigi icin null kalir — bu,
+    /// uc katmanli tasarimin maliyet farkini arayuzde gorunur kilar.
+    /// </summary>
+    public ChatUsageDTO? Usage { get; set; }
+}
+
+/// <summary>
+/// Tek bir model cagrisinin token tuketimi.
+/// </summary>
+/// <remarks>
+/// Abonelikle calisildigi icin <see cref="CostUsd"/> bir fatura degil, kota
+/// tuketiminin olculebilir karsiligidir; arayuzde de boyle etiketlenir.
+/// </remarks>
+public class ChatUsageDTO
+{
+    public int InputTokens { get; set; }
+    public int OutputTokens { get; set; }
+
+    /// <summary>Onbellekten okunan giris — en ucuz token turu.</summary>
+    public int CacheReadTokens { get; set; }
+
+    /// <summary>Onbellege yazilan giris; ilk cagride yuksek, sonrakilerde dusuktur.</summary>
+    public int CacheCreationTokens { get; set; }
+
+    public int TotalTokens { get; set; }
+    public decimal CostUsd { get; set; }
 }
 
 /// <summary>Cevabi ureten katman.</summary>

@@ -109,9 +109,27 @@ public sealed class ChatService : IChatService
             Answer = answer,
             Sources = sources,
             Origin = ChatAnswerOrigin.Ai,
-            Suggestions = _presetAnswers.SuggestionsExcept(null)
+            Suggestions = _presetAnswers.SuggestionsExcept(null),
+            Usage = ToUsageDto(completion.Usage)
         };
     }
+
+    /// <summary>
+    /// Model kullanim bilgisini arayuze tasinacak bicime cevirir. Saglayici
+    /// kullanim bildirmediyse null kalir; arayuz de sayaci gostermez.
+    /// </summary>
+    private static ChatUsageDTO? ToUsageDto(AiUsage? usage) =>
+        usage is null
+            ? null
+            : new ChatUsageDTO
+            {
+                InputTokens = usage.InputTokens,
+                OutputTokens = usage.OutputTokens,
+                CacheReadTokens = usage.CacheReadTokens,
+                CacheCreationTokens = usage.CacheCreationTokens,
+                TotalTokens = usage.TotalTokens,
+                CostUsd = usage.CostUsd
+            };
 
     /// <summary>
     /// Soruyla ilgili yazilari toplar. Depo aramasi tek terimli oldugu icin

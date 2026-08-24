@@ -271,6 +271,56 @@
 .chat-send:hover { background: var(--brand-600); }
 .chat-send[disabled] { opacity: .45; cursor: default; }
 
+/* ------------------------------------------------------------------- sayac
+   Token sayaci formun ALTINDA durur: bilgilendirici bir dipnottur, sohbetin
+   akisina karismamali. Bu yuzden kucuk punto, sonuk renk ve sekmeye
+   girmeyen (tiklanamaz) bir satir.
+   -------------------------------------------------------------------------- */
+
+.chat-meter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+
+  padding: 7px 14px;
+  border-top: 1px solid var(--line);
+  background: var(--surface-2);
+
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.chat-meter[hidden] { display: none; }
+
+.chat-meter-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  font-weight: 600;
+  color: var(--brand-500);
+}
+
+.chat-meter-main svg { flex: none; }
+
+/* Ortadaki dokum, dar panelde ilk kirpilacak parcadir: toplam ve kota
+   her zaman gorunur kalmali. */
+.chat-meter-last {
+  display: inline-flex;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.chat-meter-idle { font-style: italic; color: var(--faint); }
+
+.chat-meter-cost { flex: none; }
+
 /* ------------------------------------------------------------------- mobil */
 
 @media (max-width: 640px) {

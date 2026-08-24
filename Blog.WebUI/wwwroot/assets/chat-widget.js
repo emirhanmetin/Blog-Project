@@ -38,7 +38,8 @@
   const icon = {
     chat: '<path d="M21 11.5a8.38 8.38 0 01-.9 3.8 8.5 8.5 0 01-7.6 4.7 8.38 8.38 0 01-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 01-.9-3.8 8.5 8.5 0 014.7-7.6 8.38 8.38 0 013.8-.9h.5a8.48 8.48 0 018 8z"/>',
     close: '<path d="M18 6L6 18M6 6l12 12"/>',
-    send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>'
+    send: '<path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/>',
+    spark: '<path d="M13 2L4.5 12.5h6L11 22l8.5-10.5h-6z"/>'
   };
 
   const svg = (name, size) =>
@@ -51,6 +52,13 @@
   let history = readHistory();
   let busy = false;
   let nodes = null;
+
+  /**
+   * Token sayacinin oturum toplami. Bilincli olarak sessionStorage'a
+   * yazilmaz: sayac "bu oturumda bot ne kadar yedi" sorusunu cevaplar,
+   * sekmeyi kapatinca sifirlanmasi dogru davranistir.
+   */
+  const session = { tokens: 0, cost: 0, calls: 0 };
 
   function readHistory() {
     try {
@@ -111,7 +119,9 @@
         <input class="chat-input" id="chatInput" type="text" maxlength="1000" autocomplete="off"
                placeholder="Bir soru yaz..." aria-label="Sorunuz">
         <button class="chat-send" id="chatSend" type="submit" aria-label="Gönder">${svg("send", 17)}</button>
-      </form>`;
+      </form>
+
+      <div class="chat-meter" id="chatMeter" hidden></div>`;
 
     document.body.append(fab, panel);
 
@@ -122,7 +132,8 @@
       chips: panel.querySelector("#chatChips"),
       form: panel.querySelector("#chatForm"),
       input: panel.querySelector("#chatInput"),
-      send: panel.querySelector("#chatSend")
+      send: panel.querySelector("#chatSend"),
+      meter: panel.querySelector("#chatMeter")
     };
 
     fab.addEventListener("click", toggle);
@@ -195,6 +206,48 @@
     }
   }
 
+  /**
+   * Token sayaci. Oturum boyunca birikimli toplam ve son cevabin dokumu
+   * gosterilir.
+   *
+   * Sayac yalnizca dil modeli calistiginda guncellenir; hazir sorular ve
+   * arama yedegi model cagirmadigi icin sunucudan usage gelmez ve o
+   * cevaplarda "0 token" yazar. Bu bir eksiklik degil, uc katmanli
+   * tasarimin maliyet farkinin arayuzdeki karsiligidir.
+   */
+  function renderMeter(usage) {
+    if (usage) {
+      session.tokens += usage.totalTokens || 0;
+      session.cost += usage.costUsd || 0;
+      session.calls += 1;
+    }
+
+    // Hic model cagrilmadiysa sayac gizli kalir; bos bir "0" gostermek
+    // kullaniciya bilgi vermez.
+    if (session.calls === 0) {
+      nodes.meter.hidden = true;
+      return;
+    }
+
+    const fmt = (n) => new Intl.NumberFormat("tr-TR").format(n);
+
+    // Tek satira sigsin diye ok isaretleri kullaniliyor; anlamlari
+    // title ile veriliyor ki kisaltma bilmece olmasin.
+    const last = usage
+      ? `<span title="Bu cevabın girdisi (bağlam + soru)">↑&nbsp;${
+           fmt(usage.inputTokens + usage.cacheReadTokens + usage.cacheCreationTokens)}</span>` +
+        `<span title="Bu cevapta üretilen metin">↓&nbsp;${fmt(usage.outputTokens)}</span>`
+      : `<span class="chat-meter-idle">model çalışmadı</span>`;
+
+    nodes.meter.hidden = false;
+    nodes.meter.innerHTML =
+      `<span class="chat-meter-main" title="Bu oturumda modelin işlediği toplam token">` +
+      `${svg("spark", 12)}${fmt(session.tokens)} token</span>` +
+      `<span class="chat-meter-last">${last}</span>` +
+      `<span class="chat-meter-cost" title="Abonelikle çalışıldığı için bu bir fatura değil, kota tüketiminin ölçülebilir karşılığıdır.">` +
+      `≈&nbsp;$${session.cost.toFixed(4)}</span>`;
+  }
+
   function typing() {
     const node = document.createElement("div");
     node.className = "chat-msg bot chat-typing";
@@ -254,6 +307,7 @@
       bubble("bot", data.answer);
       renderSources(data.sources);
       renderChips(data.suggestions?.length ? data.suggestions : presets);
+      renderMeter(data.usage);
 
       history.push({ role: "user", content: text });
       history.push({ role: "assistant", content: data.answer });

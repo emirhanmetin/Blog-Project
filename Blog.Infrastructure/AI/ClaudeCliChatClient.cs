@@ -215,15 +215,18 @@ public sealed class ClaudeCliChatClient : IChatCompletionClient, IDisposable
             if (string.IsNullOrWhiteSpace(text))
                 return AiCompletionResult.Fail("Model boş cevap döndürdü.");
 
+            var usage = ReadUsage(root);
+
             // Abonelikle calisirken bu tutar bir fatura degil, kota
             // tuketiminin olculebilir karsiligidir. Kayda gecmesi "bu bot ne
             // kadar yiyor" sorusunu cevaplanabilir kilar.
             _logger.LogInformation(
-                "Claude CLI cevapladı: {Elapsed} ms, kota karşılığı {Cost} USD.",
+                "Claude CLI cevapladı: {Elapsed} ms, {Tokens} token, kota karşılığı {Cost} USD.",
                 (int)elapsed.TotalMilliseconds,
+                usage?.TotalTokens ?? 0,
                 TextOf(root, "total_cost_usd"));
 
-            return AiCompletionResult.Ok(text);
+            return AiCompletionResult.Ok(text, usage);
         }
         catch (JsonException)
         {
@@ -478,6 +481,37 @@ public sealed class ClaudeCliChatClient : IChatCompletionClient, IDisposable
             _logger.LogWarning(exception, "Zaman aşımına uğrayan Claude CLI süreci sonlandırılamadı.");
         }
     }
+
+    /// <summary>
+    /// CLI ciktisindaki "usage" bolumunu okur. Bolum yoksa null doner ve
+    /// sayac gosterilmez — eksik veri, uydurulmus sifirdan iyidir.
+    /// </summary>
+    private static AiUsage? ReadUsage(JsonElement root)
+    {
+        if (!root.TryGetProperty("usage", out var usage) || usage.ValueKind is not JsonValueKind.Object)
+            return null;
+
+        return new AiUsage(
+            IntOf(usage, "input_tokens"),
+            IntOf(usage, "output_tokens"),
+            IntOf(usage, "cache_read_input_tokens"),
+            IntOf(usage, "cache_creation_input_tokens"),
+            DecimalOf(root, "total_cost_usd"));
+    }
+
+    private static int IntOf(JsonElement element, string propertyName) =>
+        element.TryGetProperty(propertyName, out var value)
+        && value.ValueKind is JsonValueKind.Number
+        && value.TryGetInt32(out var number)
+            ? number
+            : 0;
+
+    private static decimal DecimalOf(JsonElement element, string propertyName) =>
+        element.TryGetProperty(propertyName, out var value)
+        && value.ValueKind is JsonValueKind.Number
+        && value.TryGetDecimal(out var number)
+            ? number
+            : 0m;
 
     private static string? TextOf(JsonElement element, string propertyName) =>
         element.TryGetProperty(propertyName, out var value) ? value.ToString() : null;
