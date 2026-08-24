@@ -213,6 +213,22 @@
   }
 
   /**
+   * Kategori kartlari icin curated, koyu-doygun renk paleti. hueOf'un dar
+   * bandindan (221-258, marka moru) bilerek AYRI tutulur: o bant yazi
+   * kapaklarinda "hepsi ayni markadan" hissi vermesi icin dogru, ama bes
+   * kategori kartinin YAN YANA hepsi mor-lacivert oldugunda kartlar
+   * birbirinden ayrisamiyor, tek bir bulanik kutuya donusuyordu. Burada
+   * amac tam tersi: her kategori ilk bakista kendi kimligiyle taninsin.
+   * Renkler beyaz metnin okunakli kalacagi kadar koyu tutuldu.
+   */
+  const CAT_PALETTE = ["6D28D9", "BE123C", "0369A1", "047857", "C2410C", "0F766E", "A21CAF", "92400E"];
+  const catColor = (seed) => {
+    let hash = 0;
+    for (const ch of String(seed || "kategori")) hash = (hash * 31 + ch.charCodeAt(0)) % 997;
+    return CAT_PALETTE[hash % CAT_PALETTE.length];
+  };
+
+  /**
    * Kapak gorseli. Yazida ImageUrl varsa o kullanilir; yoksa kategoriden
    * turetilmis desenli bir kapak cizilir. Boylece arayuz internet
    * baglantisi olmadan da eksiksiz gorunur ve kirik gorsel hic olusmaz.
@@ -670,19 +686,16 @@
           <p>${categories.length} kategori</p>
         </div>
         <div class="post-grid">
-          ${categories.map((c) => {
-            const hue = hueOf(c.name);
-            const gradient = `linear-gradient(145deg, hsl(${hue} 44% 34%), hsl(${hue + 8} 56% 17%))`;
-            return `
-            <a class="card cat-card" href="#/kategori/${encodeURIComponent(c.slug)}">
-              <div class="cat-tile" style="background:${gradient}">${svg(c.icon || "tag", 44)}</div>
-              <div class="cat-card-body">
+          ${categories.map((c) => `
+            <a class="cat-card" href="#/kategori/${encodeURIComponent(c.slug)}" style="background:#${catColor(c.name)}">
+              <span class="cat-card-glyph">${svg(c.icon || "tag", 148)}</span>
+              <span class="cat-card-badge">${svg(c.icon || "tag", 22)}</span>
+              <div class="cat-card-info">
                 <h3 class="cat-card-title">${esc(c.name)}</h3>
                 <p class="cat-card-desc">${esc(c.description)}</p>
-                <span class="cat-count">${fmtNumber(c.postCount)} yazı</span>
+                <span class="cat-card-count">${fmtNumber(c.postCount)} yazı</span>
               </div>
-            </a>`;
-          }).join("")}
+            </a>`).join("")}
         </div>
       </div>`);
   }
