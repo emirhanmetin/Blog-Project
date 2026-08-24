@@ -670,13 +670,19 @@
           <p>${categories.length} kategori</p>
         </div>
         <div class="post-grid">
-          ${categories.map((c) => `
-            <a class="card side-card" href="#/kategori/${encodeURIComponent(c.slug)}" style="display:block">
-              <span class="cat-icon" style="width:46px;height:46px;border-radius:12px">${svg(c.icon || "tag", 22)}</span>
-              <h3 style="margin:15px 0 6px;font-size:19px;font-weight:700;letter-spacing:-.02em">${esc(c.name)}</h3>
-              <p style="margin:0 0 14px;color:var(--muted);font-size:14px">${esc(c.description)}</p>
-              <span class="cat-count">${fmtNumber(c.postCount)} yazı</span>
-            </a>`).join("")}
+          ${categories.map((c) => {
+            const hue = hueOf(c.name);
+            const gradient = `linear-gradient(145deg, hsl(${hue} 44% 34%), hsl(${hue + 8} 56% 17%))`;
+            return `
+            <a class="card cat-card" href="#/kategori/${encodeURIComponent(c.slug)}">
+              <div class="cat-tile" style="background:${gradient}">${svg(c.icon || "tag", 44)}</div>
+              <div class="cat-card-body">
+                <h3 class="cat-card-title">${esc(c.name)}</h3>
+                <p class="cat-card-desc">${esc(c.description)}</p>
+                <span class="cat-count">${fmtNumber(c.postCount)} yazı</span>
+              </div>
+            </a>`;
+          }).join("")}
         </div>
       </div>`);
   }
