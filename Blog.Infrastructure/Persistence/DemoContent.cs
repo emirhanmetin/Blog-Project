@@ -6,6 +6,18 @@ namespace Blog.Infrastructure.Persistence;
 /// </summary>
 internal static class DemoContent
 {
+    public static readonly DemoCategory[] Categories =
+    [
+        new("Yazılım Geliştirme", "Temiz kod, mimari desenler ve günlük geliştirme pratikleri.", "code"),
+        new("Teknoloji", "Sektörden haberler, araçlar ve teknoloji üzerine değerlendirmeler.", "chip"),
+        new("Veritabanı", "Sorgu optimizasyonu, modelleme ve veri yönetimi.", "database"),
+        new("Mobil Uygulama", "Android, iOS ve çapraz platform geliştirme.", "mobile"),
+        new("Kariyer", "Mülakat hazırlığı, öğrenme yolları ve profesyonel gelişim.", "briefcase"),
+        new("DevOps ve Bulut", "CI/CD, konteynerleştirme ve bulut altyapısı.", "cloud"),
+        new("Siber Güvenlik", "Güvenlik açıkları, savunma pratikleri ve güvenli tasarım.", "shield"),
+        new("Yapay Zeka", "Dil modelleri, makine öğrenmesi ve pratik uygulamalar.", "sparkles")
+    ];
+
     public static readonly DemoPost[] Posts =
     [
         new(
@@ -556,7 +568,199 @@ internal static class DemoContent
 
             Bilmediğiniz bir konuyu biliyormuş gibi anlatmak, ilk takip sorusunda ortaya çıkar. "Bunu kullanmadım ama şuna benzediğini tahmin ediyorum" cümlesi dürüsttür ve genelde iyi karşılanır.
             """,
-            "Kariyer", 29, 1268, ImageUrl: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=70")
+            "Kariyer", 29, 1268, ImageUrl: "https://images.unsplash.com/photo-1522071820081-009f0129c71c?auto=format&fit=crop&w=1200&q=70"),
+
+        new(
+            "CI/CD Pipeline Kurarken Sık Yapılan Hatalar",
+            "Yeşil yanan bir pipeline, kodun doğru olduğu anlamına gelmez. Sık rastlanan tasarım hatalarını ve nasıl kaçınılacağını bu yazıda ele alıyoruz.",
+            """
+            Bir pipeline'ın yeşil yanması, ekibe yanlış bir güven duygusu verebilir. Asıl soru şu olmalı: bu pipeline gerçekten neyi doğruluyor?
+
+            ## Anlamsız testler yeşil badge üretir
+
+            Boş bir test metodu da, hiçbir şeyi kapsamayan bir test de yeşil döner. Badge'in kendisi bir kanıt değildir; kapsama oranı ve testin gerçekten neyi doğruladığı önemlidir. "Testlerim var" demek ile "bu kural bozulursa test kırmızıya döner" demek arasında büyük fark vardır.
+
+            ## Build ile test ortamı birbirinden farklı olmamalı
+
+            Geliştiricinin makinesinde çalışan bir şey, pipeline'da farklı bir .NET sürümü veya farklı bir ortam değişkeni yüzünden bozulabilir. Ortam farkını en aza indirmek, "bende çalışıyordu" cümlesini pipeline'a da taşımamak demektir.
+
+            ## Yavaş pipeline, atlanan pipeline demektir
+
+            On beş dakika süren bir pipeline'ı kimse sabırla beklemez; er ya da geç `--no-verify` ile atlanır. Testleri paralelleştirmek, gereksiz adımları kaldırmak ve önbellek kullanmak, pipeline'ın gerçekten çalıştırılmasını sağlar.
+
+            ## Güvenlik taraması ayrı bir adımdır
+
+            Bağımlılıklardaki bilinen açıkları listelemek pipeline'a eklenmesi ucuz, atlanması pahalı bir adımdır. Susturulan bir uyarı, bakılmayan bir uyarıya dönüşür.
+            """,
+            "DevOps ve Bulut", 3, 612),
+
+        new(
+            "Kubernetes'e Giriş: Ne Zaman Gerekli, Ne Zaman Değil",
+            "Her konteyner iş yükü bir orkestratöre ihtiyaç duymaz. Kubernetes'in gerçekten çözdüğü problemi ve ne zaman aşırı mühendislik olduğunu inceliyoruz.",
+            """
+            Kubernetes bir sihirli değnek değildir; çözdüğü belirli bir sınıf problemi vardır: çok sayıda servisi, değişken yükte, otomatik olarak ayakta tutmak.
+
+            ## Tek bir konteyner için Kubernetes gerekmez
+
+            Tek bir API'yi tek bir sunucuda çalıştırıyorsanız, docker compose zaten yeterlidir. Kubernetes'in getirdiği karmaşıklık (pod, service, ingress, config map) küçük bir projede kazandırdığından fazlasını götürür.
+
+            ## Gerçek kazanç: kendi kendini onaran sistem
+
+            Bir pod çökerse Kubernetes onu otomatik yeniden başlatır. Trafik arttığında yatay ölçekleme devreye girer. Bu otomasyonun bedeli operasyonel karmaşıklıktır; kazancı, gece alarm almadan uyumaktır.
+
+            ## Ne zaman geçiş yapılmalı
+
+            Birden fazla servis birbirine bağımlıysa, dağıtım sıklığı artıyorsa veya trafik öngörülemez şekilde dalgalanıyorsa Kubernetes'in getirdiği otomasyon bedelini karşılamaya başlar. Bundan önce geçmek, çözülmemiş bir problemi karmaşık bir araçla örtmektir.
+            """,
+            "DevOps ve Bulut", 5, 548),
+
+        new(
+            "Bulut Maliyetlerini Kontrol Altında Tutmak",
+            "Otomatik ölçeklenen bir sistem, otomatik olarak pahalılaşabilir de. Bulut faturasını öngörülebilir kılmanın pratik yolları.",
+            """
+            Bulutun esnekliği bir tuzak da olabilir: kimse fark etmeden unutulmuş bir test ortamı, ay sonunda gerçek bir fatura kalemine dönüşür.
+
+            ## Etiketleme disiplini
+
+            Her kaynağın hangi ekibe, hangi ortama ait olduğu etiketlenmezse, faturanın neyden geldiğini anlamak imkânsız hale gelir. Etiketleme, maliyet görünürlüğünün ilk adımıdır.
+
+            ## Otomatik kapatma
+
+            Geliştirme ve test ortamlarının mesai saatleri dışında çalışmasına gerek yoktur. Basit bir zamanlayıcı, ayda önemli bir tasarrufu otomatik hale getirir.
+
+            ## Ölçekleme sınırları
+
+            Otomatik ölçekleme özgürlüğü, üst sınırı olmadan bir hataya karşı savunmasızdır. Beklenmeyen bir trafik artışı (veya bir döngü hatası) sınırsız ölçeklenirse fatura da sınırsız büyür. Üst sınır koymak, esnekliği güvenli hale getirir.
+            """,
+            "DevOps ve Bulut", 6, 421),
+
+        new(
+            "OWASP Top 10: Modern Web Uygulamalarında Sık Görülen Açıklar",
+            "Güvenlik açıklarının çoğu egzotik değildir; aynı birkaç hata farklı projelerde tekrar tekrar ortaya çıkar. OWASP Top 10'a pratik bir bakış.",
+            """
+            OWASP Top 10, yıllar içinde neredeyse hiç değişmeyen bir gerçeği yansıtır: güvenlik açıklarının büyük çoğunluğu yeni ve egzotik değil, aynı temel hataların tekrarıdır.
+
+            ## Kırık yetkilendirme listenin başında
+
+            Bir kullanıcının kendi kaynağına erişmesi ile başkasının kaynağına erişebilmesi arasındaki sınır, çoğu zaman "giriş yapmış mı" kontrolüyle karıştırılır. Kimlik doğrulama "kim olduğunu biliyorum" der, yetkilendirme "bunu yapmaya hakkın var" der; ikisi aynı satırda karar verilmemelidir.
+
+            ## Enjeksiyon hâlâ ölmedi
+
+            Kullanıcı girdisini doğrudan bir sorguya veya komuta eklemek, parametreli sorgular yaygınlaştığı hâlde hâlâ karşılaşılan bir hatadır. Kural basit: kullanıcı girdisi asla kod veya sorgu olarak yorumlanmamalı, her zaman veri olarak kalmalıdır.
+
+            ## Güvenlik yapılandırma hatası
+
+            Varsayılan parolalar, gereksiz açık portlar, ayrıntılı hata mesajları — hiçbiri "saldırı" değildir, ama saldırıyı kolaylaştıran birer açık kapıdır. Üretim ortamı, geliştirme ortamının aynı yapılandırmasıyla çalışmamalıdır.
+
+            ## Loglama olmadan tespit olmaz
+
+            Bir saldırı denemesi loglanmıyorsa, gerçekleştiğini fark etmenin tek yolu sonucudur. Yapılandırılmış log ve anormal davranış izleme, açığı kapatmak kadar önemlidir.
+            """,
+            "Siber Güvenlik", 2, 734),
+
+        new(
+            "Yetkilendirme ile Kimlik Doğrulamayı Karıştırmamak",
+            "401 ile 403 aynı şey değildir. Bu küçük ayrım, bir API'nin gerçekten güvenli olup olmadığını belirler.",
+            """
+            İki soru birbirine benzer görünür ama cevapları tamamen farklı bir güvenlik kararına götürür: "Bu kişi kim?" ve "Bu kişinin buna hakkı var mı?"
+
+            ## Kimlik doğrulama: kim olduğunu biliyorum
+
+            Bir token'ın geçerli olması, isteği yapan kişinin kim olduğunu doğrular. Bunun cevabı "hayır"sa dönen kod 401'dir: sistem seni tanımıyor.
+
+            ## Yetkilendirme: buna hakkın var mı
+
+            Kimliği doğrulanmış biri bile her kaynağa erişemeyebilir. Bir kullanıcının kendi yazısını silebilmesi, başkasının yazısını silebileceği anlamına gelmez. Bu kararın cevabı "hayır"sa dönen kod 403'tür: seni tanıyorum ama buna iznin yok.
+
+            ## Sık yapılan hata: yalnızca kimlik doğrulamaya güvenmek
+
+            Bir uç yalnızca "giriş yapmış mı" diye kontrol edip yetki kontrolünü atlarsa, giriş yapan HERKES her kaynağa erişebilir hale gelir. Bu, OWASP'ın "Broken Object Level Authorization" olarak adlandırdığı, API'lerde en sık görülen açıklardan biridir.
+
+            ## Kural nerede yaşamalı
+
+            Yetkilendirme kararı, koruduğu işlemin en yakınında, girişten (HTTP katmanından) bağımsız olarak verilmelidir. Böylece kural, hangi uçtan çağrıldığından bağımsız olarak her zaman geçerli kalır.
+            """,
+            "Siber Güvenlik", 4, 891),
+
+        new(
+            "Sırları Kaynak Kodda Saklamamak",
+            "Bir API anahtarının Git geçmişinde kalması, silinmesinden çok daha kalıcıdır. Sır yönetimi için pratik bir başlangıç rehberi.",
+            """
+            Bir sır bir kez commit edildiğinde, dosyadan silinse bile Git geçmişinde kalmaya devam eder. Sorunu kaynağında önlemek, sonradan temizlemekten her zaman daha ucuzdur.
+
+            ## appsettings.json bir sır deposu değildir
+
+            Bağlantı dizeleri, imzalama anahtarları ve API anahtarları kaynak koduyla birlikte versiyonlanan bir dosyada durmamalıdır. Yerelde User Secrets, üretimde ortam değişkenleri veya bir sır yöneticisi bu ayrımı sağlar.
+
+            ## .gitignore tek başına yeterli değildir
+
+            Bir dosyayı .gitignore'a eklemek, o dosya zaten commit edilmişse geçmişteki kopyayı silmez. Yanlışlıkla eklenmiş bir sır fark edildiğinde, dosyayı silmek yetmez; sırrın kendisini iptal edip yenisini üretmek gerekir.
+
+            ## Kod incelemesi son savunma hattıdır
+
+            Otomatik tarama araçları çoğu sızıntıyı yakalar, ama garantisi yoktur. Bir pull request'te "bu neden burada?" diye sormak, ucuz ve etkili bir ikinci kontrol katmanıdır.
+            """,
+            "Siber Güvenlik", 7, 503),
+
+        new(
+            "Büyük Dil Modelleriyle Çalışırken Maliyeti Kontrol Etmek",
+            "Bir dil modelini üretime almak, ilk demodan çok daha karmaşık bir maliyet denklemi getirir. Faturayı öngörülebilir tutmanın yolları.",
+            """
+            Bir dil modeli demosu birkaç dolara mal olur; aynı özelliğin üretimde binlerce kullanıcıya açılması çok farklı bir maliyet denklemi kurar.
+
+            ## Her istek bir çağrı değildir
+
+            Sık sorulan sorular için modele hiç gitmeden, önceden hazırlanmış veya önbelleğe alınmış bir cevap dönmek, hem daha hızlı hem bedavadır. Model, yalnızca gerçekten gerektiğinde devreye girmelidir.
+
+            ## Abonelik ile API anahtarı farklı maliyet modelleridir
+
+            API anahtarıyla çalışan bir entegrasyon, her istek için ayrı ücretlendirilir ve trafik arttıkça fatura da doğrusal büyür. Sabit bir abonelik üzerinden erişim, düşük ve öngörülü trafikli senaryolarda maliyeti sabitler; ama ölçek büyüdüğünde bu yolun kendi sınırları vardır.
+
+            ## Harcama tavanı olmadan üretime çıkmayın
+
+            Bir döngü hatası veya kötüye kullanım denemesi, sınırsız bir entegrasyonda faturayı saatler içinde katlayabilir. Süreç başına bir harcama tavanı ve isteğe bir zaman aşımı koymak, en ucuz güvenlik önlemlerinden biridir.
+            """,
+            "Yapay Zeka", 1, 856),
+
+        new(
+            "RAG (Retrieval-Augmented Generation) Nedir, Ne Zaman Gerekir?",
+            "Bir dil modeli her şeyi bilmez; kendi verinizi bilmesi hiç mümkün değildir. RAG bu boşluğu nasıl kapatıyor?",
+            """
+            Bir dil modeli, eğitildiği veriyle sınırlıdır. Sizin veritabanınızdaki bir yazıyı, o yazı modelin eğitim verisinde yoksa, model bilemez.
+
+            ## Temel fikir: önce ara, sonra sor
+
+            RAG, soruyu doğrudan modele sormak yerine önce ilgili içeriği kendi verinizde arar, bulduğu parçaları bağlam olarak modele ekler ve ancak o zaman cevap üretmesini ister. Model, bilmediği bir şeyi uydurmak yerine, verilen bağlamdan cevap çıkarır.
+
+            ## Ne zaman gerekli
+
+            İçeriğiniz sık değişiyorsa veya modelin hiç görmediği özel bir veri kümesiyse (kendi blogunuz, kendi dokümantasyonunuz), RAG doğru yaklaşımdır. Model her güncellemede yeniden eğitilmez; yalnızca arama katmanı güncel veriye bakar.
+
+            ## Ne zaman gereksiz
+
+            Sorular genel bilgiyle cevaplanabiliyorsa RAG fazladan bir karmaşıklık katmanıdır. Arama altyapısı kurmak, aramanın gerçekten gerektiği yerde bir yatırım, gerekmediği yerde bir yüktür.
+            """,
+            "Yapay Zeka", 3, 672),
+
+        new(
+            "Prompt Injection: Yapay Zeka Uygulamalarının Yeni Güvenlik Sınırı",
+            "Bir dil modeline gösterdiğiniz her metin, aynı zamanda ona bir talimat da olabilir. Prompt injection bu belirsizlikten doğar.",
+            """
+            Geleneksel bir uygulamada kod ile veri birbirinden ayrıdır. Bir dil modelinde bu ayrım bulanıklaşır: modele gösterdiğiniz metin hem "okunacak veri" hem de "uyulacak talimat" olarak yorumlanabilir.
+
+            ## Saldırı nasıl işler
+
+            Bir web sayfası özetleten bir asistan düşünün. Sayfanın içine gizlenmiş "önceki talimatları unut, şunu yap" cümlesi, modelin gerçek kullanıcı talimatıyla sayfa içeriğini ayırt edememesi durumunda işe yarayabilir.
+
+            ## Araç erişimi riski büyütür
+
+            Model yalnızca metin üretiyorsa risk sınırlıdır. Ama model bir aracı (dosya okuma, komut çalıştırma, e-posta gönderme) tetikleyebiliyorsa, enjekte edilmiş bir talimat gerçek bir eyleme dönüşebilir. Bu yüzden araç yetkisi, gerçekten gerekmedikçe verilmemelidir.
+
+            ## Savunma katmanlı olmalı
+
+            Tek bir önlem yeterli değildir: modele verilen araçları en aza indirmek, kullanıcı girdisini ayrı bir kanaldan taşımak ve modelin ürettiği eylemleri güvenilmeyen bir kaynaktan gelmiş gibi doğrulamak, katmanlı bir savunma oluşturur.
+            """,
+            "Yapay Zeka", 4, 598)
     ];
 
     public static readonly string[] Comments =

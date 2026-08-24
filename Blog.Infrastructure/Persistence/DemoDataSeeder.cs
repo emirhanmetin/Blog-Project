@@ -30,10 +30,11 @@ internal sealed class DemoDataSeeder
     {
         if (await _context.Posts.IgnoreQueryFilters().AnyAsync(cancellationToken))
         {
-            // Icerik zaten var; yalnizca sonradan eklenen kapak gorsellerini
-            // tamamla ve DemoContent'e yeni eklenmis yazilari getir.
-            // Kullanicinin kendi olusturdugu yazilara dokunulmaz.
+            // Icerik zaten var; yalnizca sonradan eklenen kapak gorsellerini,
+            // kategorileri ve yazilari tamamla. Kullanicinin kendi olusturdugu
+            // icerige dokunulmaz.
             await BackfillCoverImagesAsync(cancellationToken);
+            await EnsureMissingCategoriesAsync(cancellationToken);
             await AddMissingPostsAsync(cancellationToken);
             return;
         }
@@ -72,6 +73,44 @@ internal sealed class DemoDataSeeder
 
         await _context.SaveChangesAsync(cancellationToken);
         _logger.LogInformation("Backfilled cover images for {Count} post(s).", posts.Count);
+    }
+
+    /// <summary>
+    /// DemoContent'e sonradan eklenen kategorileri mevcut veritabanina tasir.
+    /// </summary>
+    /// <remarks>
+    /// AddMissingPostsAsync, bir yazinin kategorisini veritabaninda BULAMAZSA
+    /// o yaziyi sessizce atlar (bkz. asagidaki TryGetValue kontrolu). Bu
+    /// metot AddMissingPostsAsync'ten ONCE calisir ki yeni bir kategoriye ait
+    /// demo yazilar kategori yoklugu yuzunden kaybolmasin.
+    /// </remarks>
+    private async Task EnsureMissingCategoriesAsync(CancellationToken cancellationToken)
+    {
+        var existingNames = (await _context.Categories
+                .Select(category => category.Name)
+                .ToListAsync(cancellationToken))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        var missing = DemoContent.Categories
+            .Where(definition => !existingNames.Contains(definition.Name))
+            .ToArray();
+
+        if (missing.Length == 0)
+            return;
+
+        foreach (var definition in missing)
+        {
+            var category = new Category(
+                definition.Name,
+                definition.Description,
+                SlugGenerator.Generate(definition.Name),
+                definition.Icon);
+
+            await _context.Categories.AddAsync(category, cancellationToken);
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+        _logger.LogInformation("Added {Count} new demo category row(s).", missing.Length);
     }
 
     /// <summary>
@@ -228,22 +267,18 @@ internal sealed class DemoDataSeeder
 
     private async Task<Dictionary<string, Category>> SeedCategoriesAsync(CancellationToken cancellationToken)
     {
-        var definitions = new (string Name, string Description, string Icon)[]
-        {
-            ("Yazılım Geliştirme", "Temiz kod, mimari desenler ve günlük geliştirme pratikleri.", "code"),
-            ("Teknoloji", "Sektörden haberler, araçlar ve teknoloji üzerine değerlendirmeler.", "chip"),
-            ("Veritabanı", "Sorgu optimizasyonu, modelleme ve veri yönetimi.", "database"),
-            ("Mobil Uygulama", "Android, iOS ve çapraz platform geliştirme.", "mobile"),
-            ("Kariyer", "Mülakat hazırlığı, öğrenme yolları ve profesyonel gelişim.", "briefcase")
-        };
-
         var categories = new Dictionary<string, Category>();
 
-        foreach (var (name, description, icon) in definitions)
+        foreach (var definition in DemoContent.Categories)
         {
-            var category = new Category(name, description, SlugGenerator.Generate(name), icon);
+            var category = new Category(
+                definition.Name,
+                definition.Description,
+                SlugGenerator.Generate(definition.Name),
+                definition.Icon);
+
             await _context.Categories.AddAsync(category, cancellationToken);
-            categories[name] = category;
+            categories[definition.Name] = category;
         }
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -350,3 +385,5 @@ internal sealed record DemoPost(
     int ViewCount,
     bool IsFeatured = false,
     string? ImageUrl = null);
+
+internal sealed record DemoCategory(string Name, string Description, string Icon);

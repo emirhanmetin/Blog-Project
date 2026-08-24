@@ -96,7 +96,10 @@
     empty: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/>',
     back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
     bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>',
-    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+    cloud: '<path d="M17.5 19H9a5 5 0 01-1-9.9 6 6 0 0111.5 2.4A4.5 4.5 0 0117.5 19z"/>',
+    shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    sparkles: '<path d="M12 2l1.8 5.2L19 9l-5.2 1.8L12 16l-1.8-5.2L5 9l5.2-1.8z" fill="currentColor" stroke="none"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z" fill="currentColor" stroke="none"/>'
   };
 
   const svg = (name, size = 18) =>
@@ -220,13 +223,16 @@
    * birbirinden ayrisamiyor, tek bir bulanik kutuya donusuyordu. Burada
    * amac tam tersi: her kategori ilk bakista kendi kimligiyle taninsin.
    * Renkler beyaz metnin okunakli kalacagi kadar koyu tutuldu.
+   *
+   * Renk, ISME gore hash'lenerek DEGIL, listedeki SIRAYA gore ataniyor
+   * (bkz. catColor). Hash tabanli secim dogum gunu paradoksu yuzunden
+   * kategori sayisi palet boyutuna yaklastikca (burada 8'e 8) neredeyse
+   * kacinilmaz bicimde cakisiyordu — iki kategori ayni renkte kalabiliyordu.
+   * Kategori listesi sunucudan hep ayni sirada (isme gore) geldigi icin
+   * sira tabanli atama hem cakismasiz hem kararlidir.
    */
   const CAT_PALETTE = ["6D28D9", "BE123C", "0369A1", "047857", "C2410C", "0F766E", "A21CAF", "92400E"];
-  const catColor = (seed) => {
-    let hash = 0;
-    for (const ch of String(seed || "kategori")) hash = (hash * 31 + ch.charCodeAt(0)) % 997;
-    return CAT_PALETTE[hash % CAT_PALETTE.length];
-  };
+  const catColor = (index) => CAT_PALETTE[index % CAT_PALETTE.length];
 
   /**
    * Kapak gorseli. Yazida ImageUrl varsa o kullanilir; yoksa kategoriden
@@ -235,7 +241,10 @@
    */
   function cover(post, opts = {}) {
     const hue = hueOf(post.categoryName || post.title);
-    const key = { code: "code", chip: "chip", database: "database", mobile: "mobile", briefcase: "briefcase" };
+    const key = {
+      code: "code", chip: "chip", database: "database", mobile: "mobile", briefcase: "briefcase",
+      cloud: "cloud", shield: "shield", sparkles: "sparkles"
+    };
     const iconName = key[post.categoryIcon] || "code";
     // Koyu ve derin: fotograftaki fotografik kapaklarla ayni agirlikta okunur.
     const gradient =
@@ -376,7 +385,10 @@
    * Ham HTML hicbir kosulda DOM'a girmez.
    */
   function renderProse(raw) {
-    return esc(raw)
+    // CRLF -> LF once normalize edilir. Aksi halde "\r\n\r\n" ile ayrilmis
+    // paragraflar arasindaki \r karakteri /\n{2,}/ desenini bozar ve tum
+    // icerik TEK bir paragrafa donusur — basliklar hic render olmaz.
+    return esc(raw).replace(/\r\n/g, "\n")
       .split(/\n{2,}/)
       .map((block) => {
         const line = block.trim();
@@ -686,8 +698,8 @@
           <p>${categories.length} kategori</p>
         </div>
         <div class="post-grid">
-          ${categories.map((c) => `
-            <a class="cat-card" href="#/kategori/${encodeURIComponent(c.slug)}" style="background:#${catColor(c.name)}">
+          ${categories.map((c, i) => `
+            <a class="cat-card" href="#/kategori/${encodeURIComponent(c.slug)}" style="background:#${catColor(i)}">
               <span class="cat-card-glyph">${svg(c.icon || "tag", 148)}</span>
               <span class="cat-card-badge">${svg(c.icon || "tag", 22)}</span>
               <div class="cat-card-info">
