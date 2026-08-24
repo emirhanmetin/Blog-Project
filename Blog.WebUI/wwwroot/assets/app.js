@@ -28,6 +28,17 @@
 
   const fmtNumber = (n) => new Intl.NumberFormat("tr-TR").format(n ?? 0);
 
+  /**
+   * Yazi icerigine gore tahmini okuma suresi (dakika). Yalnizca tam icerik
+   * yuklu oldugunda (yazi detayinda) anlamlidir; liste uclarinda content
+   * bos donduruldugu icin orada gosterilmez — yanlis bir tahmin, hic tahmin
+   * olmamasindan kotudur.
+   */
+  const readingTime = (text) => {
+    const words = String(text || "").replace(/[#*`]/g, "").trim().split(/\s+/).filter(Boolean).length;
+    return Math.max(1, Math.round(words / 200));
+  };
+
   const initials = (name) =>
     String(name || "?")
       .trim()
@@ -84,7 +95,8 @@
     search: '<circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>',
     empty: '<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M17 8l-5-5-5 5M12 3v12"/>',
     back: '<path d="M19 12H5M12 19l-7-7 7-7"/>',
-    bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>'
+    bookmark: '<path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z"/>',
+    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>'
   };
 
   const svg = (name, size = 18) =>
@@ -398,6 +410,7 @@
            </div>
            <a href="#/yaz">${svg("pen", 16)}Yeni Yazı</a>
            <a href="#/yazilarim">${svg("grid", 16)}Yazılarım</a>
+           ${auth.isAdmin ? `<a href="#/panel">${svg("chip", 16)}Yönetici Paneli</a>` : ""}
            <button type="button" id="logoutBtn" class="danger">${svg("logout", 16)}Çıkış Yap</button>
          </div>`
       : `<a class="btn btn-primary btn-sm" href="#/giris">${svg("login", 15)}Giriş Yap</a>`;
@@ -551,6 +564,7 @@
               ${avatar(post.authorName, "lg")}
               <span><b>${esc(post.authorName)}</b><br>${esc(fmtDate(post.createdAt))}</span>
             </span>
+            <span>${svg("clock", 15)} ${readingTime(post.content)} dk okuma</span>
             <span>${svg("eye", 15)} ${fmtNumber(post.viewCount)}</span>
             <span>${svg("comment", 15)} ${fmtNumber(post.commentCount)}</span>
             ${owner}
@@ -727,6 +741,106 @@
         ${mine.length
           ? `<div class="post-grid">${mine.map(postCard).join("")}</div>`
           : emptyState("Henüz yazın yok", "İlk yazını oluşturmak için Yeni Yazı'ya tıkla.")}
+      </div>`);
+  }
+
+  /**
+   * Yonetici paneli. Sunucu GET /api/Dashboard'i [Authorize(Roles=Admin)]
+   * ile korur; buradaki auth.isAdmin kontrolu yalnizca aninda geri bildirim
+   * icindir (uygun bir bos-durum ekrani), gercek yetki karari sunucudadir.
+   */
+  async function viewDashboard() {
+    if (!auth.isAdmin) {
+      setView(`<div class="shell page">${emptyState("Yetkin yok", "Bu sayfayı yalnızca yöneticiler görüntüleyebilir.")}</div>`);
+      return;
+    }
+
+    setView(`<div class="shell page"><div class="stat-grid">${
+      '<div class="skeleton" style="height:96px;border-radius:var(--r-lg)"></div>'.repeat(4)
+    }</div></div>`);
+
+    const data = await api("/Dashboard");
+
+    const stats = [
+      ["grid", fmtNumber(data.totalPosts), "Toplam yazı"],
+      ["comment", fmtNumber(data.totalComments), "Toplam yorum"],
+      ["tag", fmtNumber(data.totalCategories), "Kategori"],
+      ["eye", fmtNumber(data.totalViews), "Toplam görüntülenme"]
+    ];
+    const statCards = stats.map(([ic, value, label]) => `
+      <div class="card stat-card">
+        <span class="stat-icon">${svg(ic, 20)}</span>
+        <div class="stat-body">
+          <p class="stat-value">${value}</p>
+          <p class="stat-label">${label}</p>
+        </div>
+      </div>`).join("");
+
+    const mostRead = data.mostRead.map((p, i) => `
+      <a class="dash-post-row" href="#/yazi/${encodeURIComponent(p.slug)}">
+        <span class="dash-post-rank">${i + 1}</span>
+        <span style="flex:1;min-width:0">
+          <p class="dash-post-title">${esc(p.title)}</p>
+          <p class="dash-post-meta">${esc(p.categoryName)} · ${esc(p.authorName)}</p>
+        </span>
+        <span class="dash-post-views">${svg("eye", 14)}${fmtNumber(p.viewCount)}</span>
+      </a>`).join("");
+
+    const latestComments = data.latestComments.map((c) => `
+      <div class="dash-comment-row">
+        ${avatar(c.authorName, "sm")}
+        <div class="dash-comment-body">
+          <div class="dash-comment-head">
+            <span class="dash-comment-author">${esc(c.authorName)}</span>
+            <span class="dash-comment-date">${esc(fmtDate(c.createdAt))}</span>
+          </div>
+          <p class="dash-comment-text">${esc(c.content)}</p>
+        </div>
+      </div>`).join("");
+
+    const maxCount = Math.max(1, ...data.categoryUsage.map((c) => c.postCount));
+    const catBars = data.categoryUsage.map((c) => `
+      <div class="cat-bar-row">
+        <div class="cat-bar-head">
+          <span class="cat-bar-name">${esc(c.name)}</span>
+          <span class="cat-bar-count">${fmtNumber(c.postCount)}</span>
+        </div>
+        <div class="cat-bar-track"><div class="cat-bar-fill" style="width:${Math.round((c.postCount / maxCount) * 100)}%"></div></div>
+      </div>`).join("");
+
+    setView(`
+      <div class="shell page">
+        <div class="page-head">
+          <h1>Yönetici Paneli</h1>
+          <p>Site genelinde özet — yalnızca yöneticiler görebilir.</p>
+        </div>
+
+        <div class="stat-grid">${statCards}</div>
+
+        <div class="layout">
+          <div>
+            <div class="section-head">
+              <h2 class="section-title">En Çok Okunan</h2>
+            </div>
+            <div class="card">
+              <div class="dash-list">${mostRead || `<p class="pop-date" style="padding:14px">Henüz yazı yok.</p>`}</div>
+            </div>
+
+            <div class="section-head">
+              <h2 class="section-title">Son Yorumlar</h2>
+            </div>
+            <div class="card">
+              <div class="dash-list">${latestComments || `<p class="pop-date" style="padding:14px">Henüz yorum yok.</p>`}</div>
+            </div>
+          </div>
+
+          <aside class="sidebar">
+            <div class="card side-card">
+              <h3 class="side-title">Kategori Dağılımı</h3>
+              <div style="margin-top:14px">${catBars || `<p class="pop-date">Kategori yok.</p>`}</div>
+            </div>
+          </aside>
+        </div>
       </div>`);
   }
 
@@ -1011,6 +1125,7 @@ Tüm uçlar \`/swagger\` adresinde belgelenmiştir. Hatalar RFC 9457 ProblemDeta
     [/^\/kategori\/(.+)$/,        (m) => viewCategory(decodeURIComponent(m[1]))],
     [/^\/yazarlar$/,              () => viewAuthors()],
     [/^\/yazilarim$/,             () => viewMyPosts()],
+    [/^\/panel$/,                 () => viewDashboard()],
     [/^\/hakkinda$/,              () => viewAbout()],
     [/^\/iletisim$/,              () => viewContact()],
     [/^\/giris$/,                 () => viewLogin()],
