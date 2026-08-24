@@ -131,10 +131,14 @@ public static class ChatPromptBuilder
                 builder.AppendLine($"baslik: {post.Title}");
                 builder.AppendLine($"ozet: {post.Summary}");
 
-                // Icerik yalnizca kullanicinin o an okudugu yazi icin eklenir:
-                // "bu yazi ne anlatiyor" sorusu ancak boyle cevaplanabilir,
-                // her yazinin tam metnini gondermek ise gereksiz buyuk olur.
-                if (isCurrent && !string.IsNullOrWhiteSpace(post.Content))
+                // Tam metin, elinde metni olan her yazi icin eklenir. Hangi
+                // yazilarin metninin dolduruldugu ChatService'te karara
+                // baglanir (en alakali birkac yazi); burada yalnizca "varsa
+                // kullan" denir. Onceki surumde bu kosul yalnizca okunmakta
+                // olan yaziyi kabul ediyordu ve model, ana sayfadan sorulan
+                // ayrintili sorulara "elimde ayrinti yok" demek zorunda
+                // kaliyordu.
+                if (!string.IsNullOrWhiteSpace(post.Content))
                     builder.AppendLine($"icerik: {Truncate(post.Content, MaxContentChars)}");
 
                 builder.AppendLine("</yazi>");

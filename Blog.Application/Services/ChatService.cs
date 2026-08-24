@@ -22,6 +22,22 @@ public sealed class ChatService : IChatService
     /// <summary>Modele baglam olarak verilecek en fazla yazi sayisi.</summary>
     private const int ContextPostCount = 5;
 
+    /// <summary>
+    /// Tam metni modele gonderilecek en fazla yazi sayisi.
+    /// </summary>
+    /// <remarks>
+    /// Arama sonuclari liste ucundan gelir ve liste uclari Content alanini
+    /// bilincli olarak bos birakir (bkz. PostDTO). Bu yuzden model, okunmakta
+    /// olan yazi disinda hicbir yazinin tam metnini goremiyordu: ayrintili bir
+    /// soruya "elimde ayrinti yok" demek zorunda kaliyordu. Burada en alakali
+    /// birkac yazinin tam metni tek tek cekilip baglama eklenir.
+    ///
+    /// Sayi bilincli olarak kucuk: her yazi bir ek sorgu ve bin(ler)ce
+    /// karakter demek. Butun baglami tam metinle doldurmak hem sorgu sayisini
+    /// hem istem boyutunu bes katina cikarirdi.
+    /// </remarks>
+    private const int FullContentPostCount = 2;
+
     private readonly IPostService _postService;
     private readonly PresetAnswerService _presetAnswers;
     private readonly IChatCompletionClient _completionClient;
@@ -143,7 +159,48 @@ public sealed class ChatService : IChatService
                 found.TryAdd(post.Slug, post);
         }
 
-        return found.Values.ToList();
+        var context = found.Values.ToList();
+        await AttachFullContentAsync(context, cancellationToken);
+
+        return context;
+    }
+
+    /// <summary>
+    /// Baglamin en basindaki birkac yaziya tam metnini ekler.
+    /// </summary>
+    /// <remarks>
+    /// Liste uclarindan gelen DTO'larin Content alani bostur; tam metin
+    /// yalnizca tekil yazi ucunda doldurulur. Sira onemlidir: liste, once
+    /// okunmakta olan yazi sonra arama isabetleri olacak sekilde kuruldugu
+    /// icin bastaki yazilar en alakali olanlardir.
+    ///
+    /// GetForReadingAsync kullanilir, GetBySlugAsync degil: ikincisi
+    /// goruntulenme sayacini artirir ve botun bir yaziyi baglama almasi o
+    /// yaziyi "okunmus" saymamalidir.
+    /// </remarks>
+    private async Task AttachFullContentAsync(
+        List<PostDTO> context,
+        CancellationToken cancellationToken)
+    {
+        var remaining = FullContentPostCount;
+
+        for (var index = 0; index < context.Count && remaining > 0; index++)
+        {
+            // Okunmakta olan yazinin metni zaten dolu; kotadan dusulur ama
+            // yeniden cekilmez.
+            if (!string.IsNullOrWhiteSpace(context[index].Content))
+            {
+                remaining--;
+                continue;
+            }
+
+            var full = await _postService.GetForReadingAsync(context[index].Slug, cancellationToken);
+            if (full is null)
+                continue;
+
+            context[index] = full;
+            remaining--;
+        }
     }
 
     private ChatResponseDTO Fallback(IReadOnlyList<PostDTO> context)
