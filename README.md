@@ -2,11 +2,8 @@
 
 [![CI](https://github.com/emirhanmetin538-ctrl/Blog-Project/actions/workflows/ci.yml/badge.svg)](https://github.com/emirhanmetin538-ctrl/Blog-Project/actions/workflows/ci.yml)
 
-RESTful Blog API built with ASP.NET Core, using JWT authentication, Entity Framework
-Core, and SQL Server. Fully containerized with Docker Compose for one-command setup.
-
-.NET 10 üzerinde katmanlı mimari ile geliştirilen blog REST API'si.
-JWT kimlik doğrulama, rol bazlı yetkilendirme, EF Core ve soft delete içerir.
+Blog application built with ASP.NET Core 10, EF Core and SQL Server.
+Features JWT authentication, role-based authorization, output caching, rate limiting, a chat assistant, Docker Compose, automated tests and GitHub Actions CI.
 
 ## Belgeler
 
